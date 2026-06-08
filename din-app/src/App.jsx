@@ -32,26 +32,8 @@ const T = {
 };
 
 /* ─── SEED DATA ──────────────────────────────────────────────────────────────── */
-const STUDENTS = [
-  {id:1,nome:"Giulia",  cognome:"Rossi",   dob:"2002-05-12",tel:"333 1234567",patente:"B (Auto)",stato:"In corso",  note:"Sta migliorando nella gestione delle precedenze."},
-  {id:2,nome:"Marco",   cognome:"Bianchi", dob:"2001-08-03",tel:"347 9876543",patente:"B (Auto)",stato:"Promosso",  note:"Ottima padronanza del mezzo."},
-  {id:3,nome:"Luca",    cognome:"Verdi",   dob:"2003-11-22",tel:"320 1122334",patente:"B (Auto)",stato:"Bocciato",  note:"Difficoltà nelle rotatorie."},
-  {id:4,nome:"Sara",    cognome:"Neri",    dob:"2002-02-15",tel:"335 5544332",patente:"B (Auto)",stato:"In corso",  note:""},
-  {id:5,nome:"Alessandro",cognome:"Ferrari",dob:"2000-07-10",tel:"348 7766554",patente:"A (Moto)",stato:"Promosso", note:""},
-  {id:6,nome:"Martina", cognome:"Conti",   dob:"2003-09-30",tel:"331 9988776",patente:"B (Auto)",stato:"Prenotato", note:""},
-  {id:7,nome:"Simone",  cognome:"Romano",  dob:"2001-12-05",tel:"349 2233445",patente:"B (Auto)",stato:"In corso",  note:""},
-];
-
-const EXAMS = [
-  {id:1,sid:1,data:"2024-05-20",ora:"09:30",sede:"Milano",esaminatore:"Marco Bianchi",esito:"Promosso",  motivo:"",                       dettaglio:"",note:"Esame impeccabile"},
-  {id:2,sid:2,data:"2024-05-20",ora:"10:00",sede:"Milano",esaminatore:"Marco Bianchi",esito:"Bocciato",  motivo:"Precedenza non rispettata",dettaglio:"Non ha dato precedenza all'incrocio con segnale di stop.",note:"Prova nel complesso buona, da lavorare sulla calma."},
-  {id:3,sid:5,data:"2024-05-18",ora:"09:00",sede:"Sesto S.G.",esaminatore:"Ing. Carpi",esito:"Promosso",motivo:"",dettaglio:"",note:""},
-  {id:4,sid:6,data:"2024-05-18",ora:"11:30",sede:"Monza",esaminatore:"Dr. Lumi",      esito:"Interrotto",motivo:"",dettaglio:"Malore allievo",note:""},
-  {id:5,sid:3,data:"2024-04-10",ora:"08:30",sede:"Milano",esaminatore:"Marco Bianchi",esito:"Bocciato",  motivo:"Rotatorie",               dettaglio:"",note:""},
-  {id:6,sid:4,data:"2024-03-22",ora:"10:00",sede:"Milano",esaminatore:"Ing. Carpi",   esito:"Promosso",  motivo:"",dettaglio:"",note:""},
-  // bulk for realistic stats
-  ...[...Array(314)].map((_,i)=>({id:100+i,sid:(i%7)+1,data:`2023-0${(i%9)+1}-${String((i%28)+1).padStart(2,"0")}`,ora:"09:00",sede:i%2===0?"Milano":"Sesto S.G.",esaminatore:"Marco Bianchi",esito:i%5===0?"Bocciato":i%8===0?"Interrotto":"Promosso",motivo:i%5===0?["Precedenza","Rotatorie","Specchi","Parcheggi","Velocità","Altro"][i%6]:"",dettaglio:"",note:""})),
-];
+const STUDENTS = [];
+const EXAMS    = [];
 
 const SEDI    = ["Milano","Sesto S.G.","Monza","Lodi","Bergamo","Como"];
 const MOTIVI  = ["Precedenza non rispettata","Rotatorie","Specchi non controllati","Parcheggio","Velocità eccessiva","Segnaletica ignorata","Altro"];
@@ -340,12 +322,12 @@ const DonutChart = ({ data }) => {
 
 /* ─── DASHBOARD ──────────────────────────────────────────────────────────────── */
 const Dashboard = ({students,exams,onNewExam}) => {
-  const total  = 1240;
-  const prom   = 1016;
-  const bocc   = 224;
-  const inCorso = 128;
-  const pct    = 82;
-  const examTot = 1240;
+  const total   = students.length;
+  const prom    = students.filter(s=>s.stato==="Promosso").length;
+  const bocc    = students.filter(s=>s.stato==="Bocciato").length;
+  const inCorso = students.filter(s=>s.stato==="In corso"||s.stato==="Prenotato").length;
+  const pct     = total>0 ? Math.round(prom/total*100) : 0;
+  const examTot = exams.length;
 
   const lastExams = [...exams].sort((a,b)=>b.id-a.id).slice(0,4);
 
@@ -955,10 +937,11 @@ const Certifications = ({onBack}) => {
 
 /* ─── PROFILE ────────────────────────────────────────────────────────────────── */
 const Profile = ({students,exams,onBack}) => {
-  const prom   = students.filter(s=>s.stato==="Promosso").length+1016;
-  const bocc   = students.filter(s=>s.stato==="Bocciato").length+224;
-  const total  = students.length+1240;
-  const examT  = exams.length;
+  const prom  = students.filter(s=>s.stato==="Promosso").length;
+  const bocc  = students.filter(s=>s.stato==="Bocciato").length;
+  const total = students.length;
+  const examT = exams.length;
+  const pct   = total>0 ? Math.round(prom/total*100) : 0;
 
   const Row = ({label,value,accent}) => (
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"9px 0",borderBottom:`1px solid ${T.border}`}}>
@@ -1014,11 +997,11 @@ const Profile = ({students,exams,onBack}) => {
       <div style={{padding:"16px"}}>
         <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:10}}>Riepilogo Carriera</div>
         <div style={{background:T.card,borderRadius:14,border:`1px solid ${T.border}`,padding:"0 16px"}}>
-          <Row label="Allievi totali"  value={total.toLocaleString("it")}/>
-          <Row label="Esami totali"    value={(examT+1240).toLocaleString("it")}/>
-          <Row label="Promossi"        value={prom.toLocaleString("it")} accent={T.green}/>
-          <Row label="Bocciati"        value={bocc} accent={T.red}/>
-          <Row label="Tasso di successo" value="82%" accent={T.blue}/>
+          <Row label="Allievi totali"    value={total}/>
+          <Row label="Esami totali"      value={examT}/>
+          <Row label="Promossi"          value={prom} accent={T.green}/>
+          <Row label="Bocciati"          value={bocc} accent={T.red}/>
+          <Row label="Tasso di successo" value={`${pct}%`} accent={T.blue}/>
           <Row label="Anni di esperienza" value="11"/>
           <Row label="Sedi operative"  value="2"/>
         </div>
