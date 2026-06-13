@@ -6,8 +6,9 @@ import { supabase } from "./supabase";
 const G = `
 @import url('https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,800&family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap');
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{background:#0A0E1A;font-family:'DM Sans',sans-serif;color:#F0F4FF;height:100%;overscroll-behavior:none}
-#root{height:100%}
+html,body{background:#0A0E1A;font-family:'DM Sans',sans-serif;color:#F0F4FF;height:100%;overscroll-behavior:none;overflow:hidden}
+#root{height:100%;overflow:hidden}
+.auth-scroll{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 ::-webkit-scrollbar{width:0}
 input,select,textarea,button{font-family:'DM Sans',sans-serif}
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
@@ -34,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.08";
+const APP_VERSION = "1.02.09";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -2167,8 +2168,7 @@ const AuthScreen = ({onAuth}) => {
 
   return (
     <div style={{
-      minHeight:"100vh",background:T.bg,
-      overflowY:"auto",WebkitOverflowScrolling:"touch",
+      minHeight:"100%",background:T.bg,
       padding:"40px 20px 60px",
       display:"flex",flexDirection:"column",alignItems:"center",
     }}>
@@ -2917,7 +2917,11 @@ export default function App() {
         </div>
       )}
       {/* Non autenticato */}
-      {session === null && <AuthScreen/>}
+      {session === null && (
+        <div className="auth-scroll" style={{background:T.bg}}>
+          <AuthScreen/>
+        </div>
+      )}
       {/* Autenticato */}
       {session && (
         <div style={{maxWidth:430,margin:"0 auto",height:"100vh",background:T.bg,position:"relative",display:"flex",flexDirection:"column"}}>
