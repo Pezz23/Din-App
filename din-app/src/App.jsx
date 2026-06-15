@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.10";
+const APP_VERSION = "1.02.11";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -363,13 +363,13 @@ const DonutChart = ({ data }) => {
 
 /* ─── DASHBOARD ──────────────────────────────────────────────────────────────── */
 const Dashboard = ({students,exams,onNewExam,onNewGuide,onSeeAll,instructor}) => {
-  const total   = students.length;
-  const prom    = students.filter(s=>s.stato==="Promosso").length;
-  const bocc    = students.filter(s=>s.stato==="Bocciato").length;
-  const inCorso = students.filter(s=>s.stato==="In corso"||s.stato==="Prenotato").length;
-  const examTot = exams.length;
-  const examProm = exams.filter(e=>e.esito==="Promosso").length;
-  const pct     = examTot>0 ? Math.round(examProm/examTot*100) : 0;
+  const total    = students.length;
+  const conclusi = exams.filter(e=>e.esito==="Promosso"||e.esito==="Bocciato");
+  const prom     = exams.filter(e=>e.esito==="Promosso").length;
+  const bocc     = exams.filter(e=>e.esito==="Bocciato").length;
+  const inCorso  = students.filter(s=>s.stato==="In corso"||s.stato==="Prenotato").length;
+  const examTot  = exams.filter(e=>e.esito!=="In programma").length;
+  const pct      = conclusi.length>0 ? Math.round(prom/conclusi.length*100) : 0;
 
   const lastExams = [...exams].sort((a,b)=>b.id-a.id).slice(0,4);
 
@@ -1447,12 +1447,13 @@ const Statistics = ({students,exams,guides}) => {
   const matchYear = (e,yr) => yr==="Tutti" || (e.data && String(e.data).slice(0,4)===yr);
 
   const filtered = exams.filter(e => matchYear(e,year));
-  const total  = filtered.length;
+  const conclusi = filtered.filter(e=>e.esito==="Promosso"||e.esito==="Bocciato");
+  const total  = filtered.filter(e=>e.esito!=="In programma").length;
   const prom   = filtered.filter(e=>e.esito==="Promosso").length;
   const bocc   = filtered.filter(e=>e.esito==="Bocciato").length;
   const inter  = filtered.filter(e=>e.esito==="Interrotto").length;
-  const pctP   = total>0?Math.round(prom/total*100):0;
-  const pctB   = total>0?Math.round(bocc/total*100):0;
+  const pctP   = conclusi.length>0?Math.round(prom/conclusi.length*100):0;
+  const pctB   = conclusi.length>0?Math.round(bocc/conclusi.length*100):0;
   const pctI   = total>0?Math.round(inter/total*100):0;
 
   // ─── Confronto anno su anno (% successo = promossi su promossi+bocciati) ───
@@ -1791,15 +1792,16 @@ const Certifications = ({guides, instructor, onBack}) => {
 
 /* ─── PROFILE ────────────────────────────────────────────────────────────────── */
 const Profile = ({students,exams,guides,instructor,onBack}) => {
-  const prom  = students.filter(s=>s.stato==="Promosso").length;
-  const bocc  = students.filter(s=>s.stato==="Bocciato").length;
-  const total = students.length;
-  const examT = exams.length;
-  const guideT= guides.filter(g=>(g.status||"completata")==="completata").length;
-  const pct   = (prom+bocc)>0 ? Math.round(prom/(prom+bocc)*100) : 0;
-  const anni  = yearsSince(instructor?.dal);
-  const sedi  = new Set(exams.map(e=>e.sede).filter(Boolean)).size;
-  const ini   = initials(instructor?.nome||"", instructor?.cognome||"");
+  const total    = students.length;
+  const examT    = exams.filter(e=>e.esito!=="In programma").length;
+  const conclusi = exams.filter(e=>e.esito==="Promosso"||e.esito==="Bocciato");
+  const prom     = exams.filter(e=>e.esito==="Promosso").length;
+  const bocc     = exams.filter(e=>e.esito==="Bocciato").length;
+  const guideT   = guides.filter(g=>(g.status||"completata")==="completata").length;
+  const pct      = conclusi.length>0 ? Math.round(prom/conclusi.length*100) : 0;
+  const anni     = yearsSince(instructor?.dal);
+  const sedi     = new Set(exams.map(e=>e.sede).filter(Boolean)).size;
+  const ini      = initials(instructor?.nome||"", instructor?.cognome||"");
 
   // certificazione più alta raggiunta
   const careerCert = [...CAREER_TIERS].reverse().find(t=>guideT>=t);
