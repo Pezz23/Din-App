@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.15";
+const APP_VERSION = "1.02.16";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -362,7 +362,7 @@ const DonutChart = ({ data }) => {
 ═══════════════════════════════════════════════════════════════════════════════ */
 
 /* ─── DASHBOARD ──────────────────────────────────────────────────────────────── */
-const Dashboard = ({students,exams,onNewGuide,onNewStudent,onSeeAll,instructor}) => {
+const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instructor}) => {
   const total    = students.length;
   const conclusi = exams.filter(e=>e.esito==="Promosso"||e.esito==="Bocciato");
   const prom     = exams.filter(e=>e.esito==="Promosso").length;
@@ -404,44 +404,112 @@ const Dashboard = ({students,exams,onNewGuide,onNewStudent,onSeeAll,instructor})
       </div>
 
       {/* Stats row 2 */}
-      <div style={{display:"flex",gap:10,margin:"0 16px 22px"}}>
+      <div style={{display:"flex",gap:10,margin:"0 16px 16px"}}>
         <BigStat label="% Successo" value={`${pct}%`} color={T.blue}/>
         <BigStat label="Esami Totali" value={examTot.toLocaleString("it")}/>
         <BigStat label="In Corso" value={inCorso} color={T.orange}/>
       </div>
 
-      {/* Last exams */}
-      <div style={{margin:"0 16px"}}>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-          <span style={{fontSize:13,fontWeight:700,color:T.sec,letterSpacing:"0.06em",textTransform:"uppercase"}}>Ultimi Esami</span>
-          <span onClick={onSeeAll} style={{fontSize:13,color:T.blue,fontWeight:600,cursor:"pointer"}}>Vedi tutti</span>
-        </div>
-        <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,overflow:"hidden"}}>
-          {lastExams.map((ex,i)=>{
-            const st = students.find(s=>s.id===ex.sid)||{nome:"—",cognome:"",id:0};
-            const cfg = statoCfg[ex.esito]||statoCfg["In corso"];
-            return (
-              <div key={ex.id}>
-                <div style={{padding:"15px 16px",display:"flex",alignItems:"center",gap:12,cursor:"pointer"}}
-                  onMouseEnter={e=>e.currentTarget.style.background=T.card2}
-                  onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
-                  <span style={{fontSize:12,color:T.sec,fontFamily:"'DM Mono'",width:56,flexShrink:0}}>{fmtDate(ex.data)}</span>
-                  <span style={{fontSize:15,fontWeight:600,flex:1,color:T.pri}}>{st.nome} {st.cognome}</span>
-                  <span style={{fontSize:13,fontWeight:700,color:cfg.c,marginRight:8}}>{ex.esito}</span>
-                  <span style={{color:T.sec,display:"flex"}}>{Ico.chevR}</span>
-                </div>
-                {i<lastExams.length-1&&<Divider/>}
+      {/* Card Attività Economica */}
+      {(() => {
+        const now = new Date();
+        const mm = now.getMonth();
+        const yy = now.getFullYear();
+        const tariffa   = parseFloat(instructor?.tariffa_oraria)||0;
+        const obiettivo = parseFloat(instructor?.obiettivo_annuale)||0;
+
+        // guide del mese corrente
+        const guideMeseComp = guides.filter(g=>{
+          if((g.status||"completata")!=="completata") return false;
+          const d = new Date(g.data);
+          return d.getMonth()===mm && d.getFullYear()===yy;
+        });
+        const guideMeseProg = guides.filter(g=>{
+          if(g.status!=="in_programma") return false;
+          const d = new Date(g.data);
+          return d.getMonth()===mm && d.getFullYear()===yy;
+        });
+        const oreComp  = guideMeseComp.length;
+        const oreProg  = guideMeseProg.length;
+        const oreTotali= oreComp + oreProg;
+
+        // guide anno corrente completate
+        const guideAnnoComp = guides.filter(g=>{
+          if((g.status||"completata")!=="completata") return false;
+          return new Date(g.data).getFullYear()===yy;
+        }).length;
+
+        const guadMese    = oreComp    * tariffa;
+        const guadPrev    = oreTotali  * tariffa;
+        const guadAnno    = guideAnnoComp * tariffa;
+        const pctObiettivo= obiettivo>0 ? Math.min(Math.round(guadAnno/obiettivo*100),100) : 0;
+
+        const fmtEuro = (n) => n.toLocaleString("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:0});
+
+        return (
+          <div style={{margin:"0 16px 16px",background:T.card,borderRadius:18,border:`1px solid ${T.blue}40`,padding:16,
+            boxShadow:`0 4px 24px rgba(29,110,245,.12)`}}>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
+              <div style={{display:"flex",alignItems:"center",gap:8}}>
+                <div style={{width:28,height:28,borderRadius:8,background:`${T.blue}25`,display:"flex",alignItems:"center",justifyContent:"center",color:T.blue,fontSize:14,fontWeight:800}}>€</div>
+                <span style={{fontSize:12,fontWeight:800,color:T.blue,letterSpacing:"0.08em"}}>ATTIVITÀ ECONOMICA</span>
               </div>
-            );
-          })}
-          {lastExams.length===0&&(
-            <div style={{padding:28,textAlign:"center",color:T.sec,fontSize:13}}>Nessun esame registrato</div>
-          )}
-        </div>
-      </div>
+              {tariffa===0 && <span style={{fontSize:10,color:T.orange,fontWeight:700}}>Imposta tariffa nel profilo</span>}
+            </div>
+
+            {/* Riga ore */}
+            <div style={{display:"flex",gap:10,marginBottom:12}}>
+              <div style={{flex:1,background:T.card2,borderRadius:12,padding:"12px 10px",textAlign:"center"}}>
+                <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.06em",marginBottom:4}}>ORE COMPLETATE</div>
+                <div style={{fontSize:26,fontWeight:900,color:T.blue,fontFamily:"'Barlow Condensed'"}}>{oreComp}<span style={{fontSize:14,color:T.sec}}> h</span></div>
+              </div>
+              <div style={{flex:1,background:T.card2,borderRadius:12,padding:"12px 10px",textAlign:"center"}}>
+                <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.06em",marginBottom:4}}>ORE PREVISTE</div>
+                <div style={{fontSize:26,fontWeight:900,color:T.orange,fontFamily:"'Barlow Condensed'"}}>{oreTotali}<span style={{fontSize:14,color:T.sec}}> h</span></div>
+                {oreProg>0&&<div style={{fontSize:10,color:T.sec,marginTop:2}}>+{oreProg} in programma</div>}
+              </div>
+              <div style={{flex:1,background:T.card2,borderRadius:12,padding:"12px 10px",textAlign:"center"}}>
+                <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.06em",marginBottom:4}}>TARIFFA</div>
+                <div style={{fontSize:22,fontWeight:900,color:T.pri,fontFamily:"'Barlow Condensed'"}}>€{tariffa}<span style={{fontSize:12,color:T.sec}}>/h</span></div>
+              </div>
+            </div>
+
+            {/* Riga guadagni */}
+            <div style={{display:"flex",gap:10,marginBottom:obiettivo>0?14:0}}>
+              <div style={{flex:1,background:T.card2,borderRadius:12,padding:"12px 10px",textAlign:"center"}}>
+                <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.06em",marginBottom:4}}>GUADAGNO MESE</div>
+                <div style={{fontSize:20,fontWeight:900,color:T.green,fontFamily:"'Barlow Condensed'"}}>{fmtEuro(guadMese)}</div>
+                {oreProg>0&&<div style={{fontSize:10,color:T.orange,marginTop:2}}>prev. {fmtEuro(guadPrev)}</div>}
+              </div>
+              <div style={{flex:1,background:T.card2,borderRadius:12,padding:"12px 10px",textAlign:"center"}}>
+                <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.06em",marginBottom:4}}>GUADAGNO ANNO</div>
+                <div style={{fontSize:20,fontWeight:900,color:T.green,fontFamily:"'Barlow Condensed'"}}>{fmtEuro(guadAnno)}</div>
+              </div>
+            </div>
+
+            {/* Barra obiettivo */}
+            {obiettivo>0 && (
+              <div>
+                <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
+                  <span style={{fontSize:11,color:T.sec,fontWeight:700}}>Obiettivo annuale</span>
+                  <span style={{fontSize:11,color:T.orange,fontWeight:800}}>{pctObiettivo}% · {fmtEuro(obiettivo)}</span>
+                </div>
+                <div style={{height:8,background:T.card2,borderRadius:8,overflow:"hidden"}}>
+                  <div style={{
+                    height:"100%",borderRadius:8,
+                    width:`${pctObiettivo}%`,
+                    background:pctObiettivo>=100?T.green:`linear-gradient(90deg,${T.blue},${T.orange})`,
+                    transition:"width .6s ease",
+                  }}/>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* CTA */}
-      <div style={{margin:"16px 16px 0",display:"flex",flexDirection:"column",gap:10}}>
+      <div style={{margin:"0 16px 0",display:"flex",flexDirection:"column",gap:10}}>
         <button onClick={onNewGuide} style={{
           width:"100%",padding:17,borderRadius:14,
           background:T.blue,border:"none",
@@ -1902,7 +1970,7 @@ const Certifications = ({guides, instructor, onBack}) => {
 };
 
 /* ─── PROFILE ────────────────────────────────────────────────────────────────── */
-const Profile = ({students,exams,guides,instructor,onBack}) => {
+const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) => {
   const total    = students.length;
   const examT    = exams.filter(e=>e.esito!=="In programma").length;
   const conclusi = exams.filter(e=>e.esito==="Promosso"||e.esito==="Bocciato");
@@ -1913,6 +1981,20 @@ const Profile = ({students,exams,guides,instructor,onBack}) => {
   const anni     = yearsSince(instructor?.dal);
   const sedi     = new Set(exams.map(e=>e.sede).filter(Boolean)).size;
   const ini      = initials(instructor?.nome||"", instructor?.cognome||"");
+
+  // stato locale per tariffa e obiettivo
+  const [tariffa,   setTariffa]  = useState(instructor?.tariffa_oraria||"");
+  const [obiettivo, setObiettivo]= useState(instructor?.obiettivo_annuale||"");
+  const [saving,    setSaving]   = useState(false);
+
+  const saveEconomia = async () => {
+    setSaving(true);
+    const {data} = await supabase.from("instructors")
+      .update({tariffa_oraria: parseFloat(tariffa)||0, obiettivo_annuale: parseFloat(obiettivo)||0})
+      .eq("id", instructor.id).select().single();
+    if(data && onUpdateInstructor) onUpdateInstructor(data);
+    setSaving(false);
+  };
 
   // certificazione più alta raggiunta
   const careerCert = [...CAREER_TIERS].reverse().find(t=>guideT>=t);
@@ -2027,6 +2109,41 @@ const Profile = ({students,exams,guides,instructor,onBack}) => {
             <div style={{fontSize:11,color:T.sec}}>QR per</div>
             <div style={{fontSize:11,color:T.sec}}>autoscuola</div>
           </div>
+        </div>
+
+        {/* Impostazioni Economiche */}
+        <div style={{fontSize:12,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",margin:"18px 0 12px"}}>Impostazioni Economiche</div>
+        <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"16px"}}>
+          <Field label="Tariffa oraria (€/h)">
+            <div style={{position:"relative"}}>
+              <span style={{position:"absolute",left:14,top:"50%",transform:"translateY(-50%)",color:T.sec,fontSize:16,fontWeight:700}}>€</span>
+              <input
+                type="number" value={tariffa} onChange={e=>setTariffa(e.target.value)}
+                placeholder="Es. 20"
+                style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:12,padding:"14px 16px 14px 36px",color:T.pri,fontSize:16,outline:"none"}}
+                onFocus={e=>e.target.style.borderColor=T.blue}
+                onBlur={e=>e.target.style.borderColor=T.border}
+              />
+            </div>
+          </Field>
+          <Field label="Obiettivo annuale (€)">
+            <div style={{position:"relative"}}>
+              <span style={{position:"absolute",left:14,top:"50%",transform:"translateY(-50%)",color:T.sec,fontSize:16,fontWeight:700}}>€</span>
+              <input
+                type="number" value={obiettivo} onChange={e=>setObiettivo(e.target.value)}
+                placeholder="Es. 12000"
+                style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:12,padding:"14px 16px 14px 36px",color:T.pri,fontSize:16,outline:"none"}}
+                onFocus={e=>e.target.style.borderColor=T.blue}
+                onBlur={e=>e.target.style.borderColor=T.border}
+              />
+            </div>
+          </Field>
+          <button onClick={saveEconomia} disabled={saving} style={{
+            width:"100%",padding:14,borderRadius:12,border:"none",
+            background:saving?T.card2:T.blue,color:saving?T.sec:"#fff",
+            fontSize:14,fontWeight:800,cursor:saving?"not-allowed":"pointer",
+            letterSpacing:"0.04em",marginTop:4,
+          }}>{saving?"Salvataggio...":"SALVA IMPOSTAZIONI"}</button>
         </div>
       </div>
     </div>
@@ -3069,7 +3186,7 @@ export default function App() {
       if(st) return <StudentDetail student={st} guides={guides} exams={exams} onBack={()=>setDetailId(null)} onNewGuide={openNewGuide} onEdit={setEditStudent}/>;
     }
     switch(active){
-      case "dashboard": return <Dashboard students={students} exams={exams} onNewGuide={()=>openNewGuide(null)} onNewStudent={()=>setStudentOpen(true)} onSeeAll={()=>setActive("exams")} instructor={instructor}/>;
+      case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewStudent={()=>setStudentOpen(true)} onSeeAll={()=>setActive("exams")} instructor={instructor}/>;
       case "students":  return <StudentsList students={students} setStudents={setStudents} onNewStudent={()=>setStudentOpen(true)} onOpenStudent={setDetailId}/>;
       case "exams":     return <ExamsList students={students} exams={exams} onNewExam={()=>setExamOpen(true)} onEditExam={setEditExam}/>;
       case "guides":    return <GuidesList students={students} guides={guides} onNewGuide={openNewGuide} onEditGuide={openEditGuide}/>;
@@ -3077,10 +3194,10 @@ export default function App() {
       case "stats":     return <Statistics students={students} exams={exams} guides={guides}/>;
       case "more":      return <More setActive={setActive}/>;
       case "certs":     return <Certifications guides={guides} instructor={instructor} onBack={()=>setActive("more")}/>;
-      case "profile":   return <Profile students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")}/>;
+      case "profile":   return <Profile students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")} onUpdateInstructor={data=>setInstructor(data)}/>;
       case "legal":     return <LegalProtection onBack={()=>setActive("dashboard")}/>;
       case "export":    return <ExportData students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")}/>;
-      default:          return <Dashboard students={students} exams={exams} onNewGuide={()=>openNewGuide(null)} onNewStudent={()=>setStudentOpen(true)} onSeeAll={()=>setActive("exams")} instructor={instructor}/>;
+      default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewStudent={()=>setStudentOpen(true)} onSeeAll={()=>setActive("exams")} instructor={instructor}/>;
     }
   };
 
