@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.14";
+const APP_VERSION = "1.02.15";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -1077,7 +1077,7 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
 };
 
 /* ─── EXAMS LIST (tab Esami) ─────────────────────────────────────────────────── */
-const ExamsList = ({students, exams, onNewExam}) => {
+const ExamsList = ({students, exams, onNewExam, onEditExam}) => {
   const [q, setQ] = useState("");
   const sorted = [...exams].sort((a,b)=>(b.data||"").localeCompare(a.data||""));
   const filtered = sorted.filter(ex=>{
@@ -1130,13 +1130,122 @@ const ExamsList = ({students, exams, onNewExam}) => {
                   <div style={{fontSize:15,fontWeight:700,color:T.pri}}>{st.nome} {st.cognome}</div>
                   <div style={{fontSize:12,color:T.sec,marginTop:2}}>{fmtDate(ex.data)} · {ex.ora} · {ex.sede}</div>
                 </div>
-                <span style={{fontSize:13,fontWeight:700,color:cfg.c}}>{ex.esito||"—"}</span>
+                {ex.esito==="In programma" && onEditExam ? (
+                  <button onClick={e=>{e.stopPropagation();onEditExam(ex);}} style={{
+                    background:`${T.orange}20`,border:`1px solid ${T.orange}40`,
+                    borderRadius:10,padding:"7px 12px",cursor:"pointer",
+                    color:T.orange,fontSize:12,fontWeight:700,whiteSpace:"nowrap",
+                  }}>Inserisci esito</button>
+                ) : (
+                  <span style={{fontSize:13,fontWeight:700,color:cfg.c}}>{ex.esito||"—"}</span>
+                )}
               </div>
               {i<filtered.length-1&&<Divider/>}
             </div>
           );
         })}
       </div>
+    </div>
+  );
+};
+
+/* ─── EDIT EXAM (inserisci esito su esame in programma) ─────────────────────── */
+const EditExam = ({exam, students, onSave, onBack}) => {
+  const st = students.find(s=>s.id===exam.sid)||{nome:"",cognome:""};
+  const [esito,     setEsito]    = useState("");
+  const [motivo,    setMotivo]   = useState(exam.motivo||"");
+  const [dettaglio, setDettaglio]= useState(exam.dettaglio||"");
+  const [note,      setNote]     = useState(exam.note||"");
+  const [confirm,   setConfirm]  = useState(false);
+
+  const MOTIVI = ["Rotatorie","Parcheggio","Precedenza","Velocità","Segnaletica","Manovre","Altro"];
+  const EsitoBtn = ({val,color,icon,label}) => (
+    <button onClick={()=>setEsito(val)} style={{
+      flex:1,padding:"12px 6px",borderRadius:12,cursor:"pointer",
+      border:`2px solid ${esito===val?color:T.border}`,
+      background:esito===val?`${color}20`:"transparent",
+      color:esito===val?color:T.sec,
+      fontWeight:800,fontSize:12,letterSpacing:"0.04em",
+      display:"flex",flexDirection:"column",alignItems:"center",gap:4,
+      transition:"all .2s",
+    }}>
+      <span style={{fontSize:18,display:"flex"}}>{icon}</span>
+      <span>{label}</span>
+    </button>
+  );
+
+  const doSave = () => {
+    onSave({...exam, esito, motivo, dettaglio, note});
+  };
+
+  return (
+    <div style={{animation:"fadeUp .35s ease"}}>
+      <div style={{display:"flex",alignItems:"center",gap:8,padding:"10px 16px",borderBottom:`1px solid ${T.border}`}}>
+        <button onClick={onBack} style={{background:"none",border:"none",color:T.blue,cursor:"pointer",display:"flex",alignItems:"center",gap:4,padding:0}}>
+          <span style={{display:"flex"}}>{Ico.chevL}</span>
+          <span style={{fontSize:13,fontWeight:700,letterSpacing:"0.04em"}}>INDIETRO</span>
+        </button>
+        <div style={{flex:1,textAlign:"center",fontSize:14,fontWeight:800,letterSpacing:"0.08em"}}>INSERISCI ESITO</div>
+        <div style={{width:70}}/>
+      </div>
+
+      <div style={{padding:"16px 16px 100px"}}>
+        {/* Riepilogo esame */}
+        <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:16,marginBottom:16}}>
+          <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:10}}>Esame in programma</div>
+          <div style={{fontSize:16,fontWeight:800,color:T.pri}}>{st.nome} {st.cognome}</div>
+          <div style={{fontSize:13,color:T.sec,marginTop:4}}>{fmtDate(exam.data)} · {exam.ora} · {exam.sede}</div>
+        </div>
+
+        {/* Esito */}
+        <SectionCard icon={Ico.check} title="Esito esame">
+          <div style={{display:"flex",gap:8}}>
+            <EsitoBtn val="Promosso"   color={T.green}  icon={Ico.check} label="PROMOSSO"/>
+            <EsitoBtn val="Bocciato"   color={T.red}    icon={Ico.xmark} label="BOCCIATO"/>
+            <EsitoBtn val="Interrotto" color={T.blue}   icon={Ico.pause} label="INTERROTTO"/>
+          </div>
+        </SectionCard>
+
+        {esito==="Bocciato" && (
+          <SectionCard icon={Ico.clip} title="Motivo bocciatura">
+            <TSelect value={motivo} onChange={e=>setMotivo(e.target.value)} options={["",...MOTIVI]}/>
+            <div style={{marginTop:10}}>
+              <TInput value={dettaglio} onChange={e=>setDettaglio(e.target.value)} placeholder="Dettaglio (facoltativo)"/>
+            </div>
+          </SectionCard>
+        )}
+
+        <SectionCard icon={Ico.clip} title="Note (facoltative)">
+          <TInput value={note} onChange={e=>setNote(e.target.value)} placeholder="Note aggiuntive..."/>
+        </SectionCard>
+
+        <button onClick={()=>esito&&setConfirm(true)} disabled={!esito} style={{
+          width:"100%",padding:16,borderRadius:14,border:"none",
+          background:esito?T.blue:T.card2,color:esito?"#fff":T.sec,
+          fontSize:15,fontWeight:800,cursor:esito?"pointer":"not-allowed",
+          boxShadow:esito?`0 8px 24px rgba(29,110,245,.35)`:"none",
+          letterSpacing:"0.04em",
+        }}>SALVA ESITO</button>
+      </div>
+
+      {/* Modal conferma */}
+      {confirm && (
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.78)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:24}}>
+          <div style={{width:"100%",maxWidth:360,background:T.surface,borderRadius:20,border:`1px solid ${T.border}`,padding:"24px 22px",animation:"fadeUp .2s ease"}}>
+            <div style={{fontSize:17,fontWeight:800,textAlign:"center",marginBottom:8}}>Confermi l'esito?</div>
+            <div style={{fontSize:13,color:T.mid,textAlign:"center",lineHeight:1.5,marginBottom:6}}>
+              Stai per registrare l'esame di <b style={{color:T.pri}}>{st.nome} {st.cognome}</b> come <b style={{color:esito==="Promosso"?T.green:esito==="Bocciato"?T.red:T.blueL}}>{esito}</b>.
+            </div>
+            <div style={{fontSize:12,color:T.orange,textAlign:"center",lineHeight:1.5,marginBottom:22,fontWeight:600}}>
+              Una volta salvato, l'esito non sarà più modificabile.
+            </div>
+            <div style={{display:"flex",gap:10}}>
+              <button onClick={()=>setConfirm(false)} style={{flex:1,padding:14,borderRadius:12,cursor:"pointer",background:"transparent",border:`1px solid ${T.border}`,color:T.mid,fontSize:14,fontWeight:700}}>Annulla</button>
+              <button onClick={()=>{setConfirm(false);doSave();}} style={{flex:1,padding:14,borderRadius:12,cursor:"pointer",background:T.blue,border:"none",color:"#fff",fontSize:14,fontWeight:800}}>Conferma</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -1210,8 +1319,10 @@ const NewExam = ({students,guides,onSave,onBack}) => {
 
   // validazione minima prima di chiedere conferma
   const canSave = sData.nome && sData.cognome && eData.esito;
+  const isProgramma = eData.esito === "In programma";
   const tryToSave = () => {
     if(!canSave) return;
+    if(isProgramma) { doSave(); return; } // salva direttamente, nessuna modale
     setConfirm(true);
   };
 
@@ -2682,6 +2793,7 @@ export default function App() {
   const [exams,       setExams]      = useState([]);
   const [guides,      setGuides]     = useState([]);
   const [examOpen,    setExamOpen]   = useState(false);
+  const [editExam,    setEditExam]   = useState(null);
   const [studentOpen, setStudentOpen]= useState(false);
   const [editStudent, setEditStudent]= useState(null);
   const [guideOpen,   setGuideOpen]  = useState(false);
@@ -2831,6 +2943,25 @@ export default function App() {
     showToast("Modifiche salvate ✓");
   };
 
+  const handleUpdateExam = async (exam) => {
+    if(saving.current) return;
+    saving.current = true;
+    const {data, error} = await supabase.from("exams")
+      .update({esito: exam.esito, motivo: exam.motivo, dettaglio: exam.dettaglio, note: exam.note})
+      .eq("id", exam.id).select().single();
+    saving.current = false;
+    if(error || !data){ showToast("Errore nel salvataggio — riprova", T.red); return; }
+    setExams(p=>p.map(e=>e.id===exam.id?{...data,id:data.id,sid:data.student_id}:e));
+    // aggiorna stato allievo
+    if(exam.esito==="Promosso"||exam.esito==="Bocciato"){
+      await supabase.from("students").update({stato:exam.esito}).eq("id",exam.sid);
+      setStudents(p=>p.map(s=>s.id===exam.sid?{...s,stato:exam.esito}:s));
+    }
+    setEditExam(null);
+    setActive("exams");
+    showToast("Esito registrato ✓");
+  };
+
   const handleDeleteStudent = async (student) => {
     if(!window.confirm(`Eliminare ${student.nome} ${student.cognome}? Tutti i suoi dati verranno cancellati.`)) return;
     await supabase.from("students").delete().eq("id", student.id);
@@ -2929,6 +3060,7 @@ export default function App() {
 
   const renderScreen = () => {
     if(editStudent) return <NewStudent editStudent={editStudent} onSave={handleUpdateStudent} onBack={()=>setEditStudent(null)} onDelete={handleDeleteStudent}/>;
+    if(editExam)    return <EditExam exam={editExam} students={students} onSave={handleUpdateExam} onBack={()=>setEditExam(null)}/>;
     if(guideOpen)   return <NewGuide students={students} guides={guides} onSave={handleSaveGuide} onBack={closeGuide} presetStudentId={guidePreset} editGuide={editGuide} onDelete={handleDeleteGuide}/>;
     if(examOpen)    return <NewExam students={students} guides={guides} onSave={handleSaveExam} onBack={()=>setExamOpen(false)}/>;
     if(studentOpen) return <NewStudent onSave={handleSaveStudent} onBack={()=>setStudentOpen(false)}/>;
@@ -2939,7 +3071,7 @@ export default function App() {
     switch(active){
       case "dashboard": return <Dashboard students={students} exams={exams} onNewGuide={()=>openNewGuide(null)} onNewStudent={()=>setStudentOpen(true)} onSeeAll={()=>setActive("exams")} instructor={instructor}/>;
       case "students":  return <StudentsList students={students} setStudents={setStudents} onNewStudent={()=>setStudentOpen(true)} onOpenStudent={setDetailId}/>;
-      case "exams":     return <ExamsList students={students} exams={exams} onNewExam={()=>setExamOpen(true)}/>;
+      case "exams":     return <ExamsList students={students} exams={exams} onNewExam={()=>setExamOpen(true)} onEditExam={setEditExam}/>;
       case "guides":    return <GuidesList students={students} guides={guides} onNewGuide={openNewGuide} onEditGuide={openEditGuide}/>;
       case "calendar":  return <Calendar students={students} guides={guides} exams={exams} onBack={()=>setActive("dashboard")} onNewGuide={openNewGuide} onNewExam={()=>setExamOpen(true)}/>;
       case "stats":     return <Statistics students={students} exams={exams} guides={guides}/>;
