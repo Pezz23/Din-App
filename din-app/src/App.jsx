@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.16";
+const APP_VERSION = "1.02.17";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -396,21 +396,7 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
         <div style={{fontSize:13,color:T.sec,marginTop:3}}>Ecco il riepilogo della tua attività.</div>
       </div>
 
-      {/* Stats row 1 */}
-      <div style={{display:"flex",gap:10,margin:"0 16px 10px"}}>
-        <BigStat label="Allievi Totali" value={total.toLocaleString("it")}/>
-        <BigStat label="Promossi" value={prom.toLocaleString("it")} color={T.green}/>
-        <BigStat label="Bocciati" value={bocc} color={T.red}/>
-      </div>
-
-      {/* Stats row 2 */}
-      <div style={{display:"flex",gap:10,margin:"0 16px 16px"}}>
-        <BigStat label="% Successo" value={`${pct}%`} color={T.blue}/>
-        <BigStat label="Esami Totali" value={examTot.toLocaleString("it")}/>
-        <BigStat label="In Corso" value={inCorso} color={T.orange}/>
-      </div>
-
-      {/* Card Attività Economica */}
+      {/* Card Attività Economica — SOPRA le statistiche esami */}
       {(() => {
         const now = new Date();
         const mm = now.getMonth();
@@ -418,7 +404,6 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
         const tariffa   = parseFloat(instructor?.tariffa_oraria)||0;
         const obiettivo = parseFloat(instructor?.obiettivo_annuale)||0;
 
-        // guide del mese corrente
         const guideMeseComp = guides.filter(g=>{
           if((g.status||"completata")!=="completata") return false;
           const d = new Date(g.data);
@@ -429,84 +414,123 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
           const d = new Date(g.data);
           return d.getMonth()===mm && d.getFullYear()===yy;
         });
-        const oreComp  = guideMeseComp.length;
-        const oreProg  = guideMeseProg.length;
-        const oreTotali= oreComp + oreProg;
+        const oreComp   = guideMeseComp.length;
+        const oreProg   = guideMeseProg.length;
+        const oreTotali = oreComp + oreProg;
 
-        // guide anno corrente completate
         const guideAnnoComp = guides.filter(g=>{
           if((g.status||"completata")!=="completata") return false;
           return new Date(g.data).getFullYear()===yy;
         }).length;
 
-        const guadMese    = oreComp    * tariffa;
-        const guadPrev    = oreTotali  * tariffa;
-        const guadAnno    = guideAnnoComp * tariffa;
-        const pctObiettivo= obiettivo>0 ? Math.min(Math.round(guadAnno/obiettivo*100),100) : 0;
+        const guadMese = oreComp    * tariffa;
+        const guadPrev = oreTotali  * tariffa;
+        const guadAnno = guideAnnoComp * tariffa;
+        const pctObj   = obiettivo>0 ? Math.min(guadAnno/obiettivo, 1) : 0;
 
         const fmtEuro = (n) => n.toLocaleString("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:0});
 
+        // SVG donut
+        const R = 42; const SW = 6; const CX = 52; const CY = 52;
+        const circ = 2 * Math.PI * R;
+        const dash = pctObj * circ;
+
         return (
-          <div style={{margin:"0 16px 16px",background:T.card,borderRadius:18,border:`1px solid ${T.blue}40`,padding:16,
-            boxShadow:`0 4px 24px rgba(29,110,245,.12)`}}>
-            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
+          <div style={{
+            margin:"0 16px 16px",
+            background:T.card,
+            borderRadius:18,
+            border:`1px solid ${T.blue}50`,
+            padding:"14px 14px 16px",
+            boxShadow:`0 0 18px rgba(29,110,245,.15), inset 0 0 0 1px rgba(29,110,245,.08)`,
+          }}>
+            {/* Header */}
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
               <div style={{display:"flex",alignItems:"center",gap:8}}>
-                <div style={{width:28,height:28,borderRadius:8,background:`${T.blue}25`,display:"flex",alignItems:"center",justifyContent:"center",color:T.blue,fontSize:14,fontWeight:800}}>€</div>
-                <span style={{fontSize:12,fontWeight:800,color:T.blue,letterSpacing:"0.08em"}}>ATTIVITÀ ECONOMICA</span>
+                <div style={{width:26,height:26,borderRadius:7,background:`${T.blue}25`,display:"flex",alignItems:"center",justifyContent:"center",color:T.blue,fontSize:13,fontWeight:900}}>€</div>
+                <span style={{fontSize:11,fontWeight:800,color:T.blue,letterSpacing:"0.1em"}}>ATTIVITÀ ECONOMICA</span>
               </div>
-              {tariffa===0 && <span style={{fontSize:10,color:T.orange,fontWeight:700}}>Imposta tariffa nel profilo</span>}
+              {tariffa===0 && <span style={{fontSize:9,color:T.orange,fontWeight:700}}>→ Imposta nel profilo</span>}
             </div>
 
-            {/* Riga ore */}
-            <div style={{display:"flex",gap:10,marginBottom:12}}>
-              <div style={{flex:1,background:T.card2,borderRadius:12,padding:"12px 10px",textAlign:"center"}}>
-                <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.06em",marginBottom:4}}>ORE COMPLETATE</div>
-                <div style={{fontSize:26,fontWeight:900,color:T.blue,fontFamily:"'Barlow Condensed'"}}>{oreComp}<span style={{fontSize:14,color:T.sec}}> h</span></div>
-              </div>
-              <div style={{flex:1,background:T.card2,borderRadius:12,padding:"12px 10px",textAlign:"center"}}>
-                <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.06em",marginBottom:4}}>ORE PREVISTE</div>
-                <div style={{fontSize:26,fontWeight:900,color:T.orange,fontFamily:"'Barlow Condensed'"}}>{oreTotali}<span style={{fontSize:14,color:T.sec}}> h</span></div>
-                {oreProg>0&&<div style={{fontSize:10,color:T.sec,marginTop:2}}>+{oreProg} in programma</div>}
-              </div>
-              <div style={{flex:1,background:T.card2,borderRadius:12,padding:"12px 10px",textAlign:"center"}}>
-                <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.06em",marginBottom:4}}>TARIFFA</div>
-                <div style={{fontSize:22,fontWeight:900,color:T.pri,fontFamily:"'Barlow Condensed'"}}>€{tariffa}<span style={{fontSize:12,color:T.sec}}>/h</span></div>
-              </div>
-            </div>
-
-            {/* Riga guadagni */}
-            <div style={{display:"flex",gap:10,marginBottom:obiettivo>0?14:0}}>
-              <div style={{flex:1,background:T.card2,borderRadius:12,padding:"12px 10px",textAlign:"center"}}>
-                <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.06em",marginBottom:4}}>GUADAGNO MESE</div>
-                <div style={{fontSize:20,fontWeight:900,color:T.green,fontFamily:"'Barlow Condensed'"}}>{fmtEuro(guadMese)}</div>
-                {oreProg>0&&<div style={{fontSize:10,color:T.orange,marginTop:2}}>prev. {fmtEuro(guadPrev)}</div>}
-              </div>
-              <div style={{flex:1,background:T.card2,borderRadius:12,padding:"12px 10px",textAlign:"center"}}>
-                <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.06em",marginBottom:4}}>GUADAGNO ANNO</div>
-                <div style={{fontSize:20,fontWeight:900,color:T.green,fontFamily:"'Barlow Condensed'"}}>{fmtEuro(guadAnno)}</div>
-              </div>
-            </div>
-
-            {/* Barra obiettivo */}
-            {obiettivo>0 && (
-              <div>
-                <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
-                  <span style={{fontSize:11,color:T.sec,fontWeight:700}}>Obiettivo annuale</span>
-                  <span style={{fontSize:11,color:T.orange,fontWeight:800}}>{pctObiettivo}% · {fmtEuro(obiettivo)}</span>
+            {/* Riga unica: ore comp / ore prev / tariffa / guadagno mese */}
+            <div style={{display:"flex",gap:8,marginBottom:12}}>
+              {[
+                {label:"ORE COMP.", val:`${oreComp}h`, color:T.blue},
+                {label:"ORE PREV.", val:`${oreTotali}h`, color:T.orange, sub: oreProg>0?`+${oreProg} prog.`:null},
+                {label:"TARIFFA", val:`€${tariffa}/h`, color:T.pri},
+                {label:"GUAD. MESE", val:fmtEuro(guadMese), color:T.green, sub: oreProg>0?`prev. ${fmtEuro(guadPrev)}`:null},
+              ].map((item,i)=>(
+                <div key={i} style={{flex:1,background:T.card2,borderRadius:10,padding:"9px 6px",textAlign:"center"}}>
+                  <div style={{fontSize:9,color:T.sec,fontWeight:700,letterSpacing:"0.05em",marginBottom:3,whiteSpace:"nowrap"}}>{item.label}</div>
+                  <div style={{fontSize:13,fontWeight:900,color:item.color,lineHeight:1.1}}>{item.val}</div>
+                  {item.sub && <div style={{fontSize:8,color:T.sec,marginTop:2}}>{item.sub}</div>}
                 </div>
-                <div style={{height:8,background:T.card2,borderRadius:8,overflow:"hidden"}}>
-                  <div style={{
-                    height:"100%",borderRadius:8,
-                    width:`${pctObiettivo}%`,
-                    background:pctObiettivo>=100?T.green:`linear-gradient(90deg,${T.blue},${T.orange})`,
-                    transition:"width .6s ease",
-                  }}/>
-                </div>
+              ))}
+            </div>
+
+            {/* Obiettivo annuale con donut */}
+            <div style={{background:T.card2,borderRadius:12,padding:"12px 14px",display:"flex",alignItems:"center",gap:14}}>
+              {/* Donut SVG */}
+              <div style={{flexShrink:0,position:"relative",width:104,height:104}}>
+                <svg width="104" height="104" viewBox="0 0 104 104">
+                  {/* Traccia sfondo */}
+                  <circle cx={CX} cy={CY} r={R} fill="none"
+                    stroke={T.border} strokeWidth={SW}/>
+                  {/* Traccia progresso */}
+                  <circle cx={CX} cy={CY} r={R} fill="none"
+                    stroke="url(#dinGrad)" strokeWidth={SW}
+                    strokeLinecap="round"
+                    strokeDasharray={`${dash} ${circ}`}
+                    transform={`rotate(-90 ${CX} ${CY})`}
+                    style={{transition:"stroke-dasharray .8s ease"}}/>
+                  <defs>
+                    <linearGradient id="dinGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor={T.blue}/>
+                      <stop offset="100%" stopColor="#00C6FF"/>
+                    </linearGradient>
+                  </defs>
+                  {/* Testo centrale */}
+                  <text x={CX} y={CY-6} textAnchor="middle" fill={T.pri} fontSize="15" fontWeight="900" fontFamily="Barlow Condensed, sans-serif">
+                    {fmtEuro(guadAnno)}
+                  </text>
+                  <text x={CX} y={CY+10} textAnchor="middle" fill={T.sec} fontSize="8" fontWeight="600">
+                    su {obiettivo>0?fmtEuro(obiettivo):"—"}
+                  </text>
+                  <text x={CX} y={CY+24} textAnchor="middle"
+                    fill={pctObj>=1?T.green:T.blue} fontSize="12" fontWeight="900" fontFamily="Barlow Condensed, sans-serif">
+                    {obiettivo>0?`${Math.round(pctObj*100)}%`:"—"}
+                  </text>
+                </svg>
               </div>
-            )}
+              {/* Testo a fianco */}
+              <div style={{flex:1}}>
+                <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:6}}>Obiettivo Annuale</div>
+                <div style={{fontSize:22,fontWeight:900,color:pctObj>=1?T.green:T.pri,fontFamily:"'Barlow Condensed'"}}>{obiettivo>0?fmtEuro(obiettivo):"Non impostato"}</div>
+                {obiettivo>0 && (
+                  <>
+                    <div style={{fontSize:11,color:T.sec,marginTop:4}}>Raggiunto: <span style={{color:T.green,fontWeight:700}}>{fmtEuro(guadAnno)}</span></div>
+                    <div style={{fontSize:11,color:T.sec,marginTop:2}}>Mancano: <span style={{color:T.orange,fontWeight:700}}>{fmtEuro(Math.max(obiettivo-guadAnno,0))}</span></div>
+                  </>
+                )}
+                {obiettivo===0 && <div style={{fontSize:11,color:T.sec,marginTop:4}}>Imposta un obiettivo nel profilo</div>}
+              </div>
+            </div>
           </div>
         );
       })()}
+
+      {/* Stats esami — SOTTO la card economica */}
+      <div style={{display:"flex",gap:10,margin:"0 16px 10px"}}>
+        <BigStat label="Allievi Totali" value={total.toLocaleString("it")}/>
+        <BigStat label="Promossi" value={prom.toLocaleString("it")} color={T.green}/>
+        <BigStat label="Bocciati" value={bocc} color={T.red}/>
+      </div>
+      <div style={{display:"flex",gap:10,margin:"0 16px 16px"}}>
+        <BigStat label="% Successo" value={`${pct}%`} color={T.blue}/>
+        <BigStat label="Esami Totali" value={examTot.toLocaleString("it")}/>
+        <BigStat label="In Corso" value={inCorso} color={T.orange}/>
+      </div>
 
       {/* CTA */}
       <div style={{margin:"0 16px 0",display:"flex",flexDirection:"column",gap:10}}>
