@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.09";
+const APP_VERSION = "1.02.10";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -466,7 +466,7 @@ const Dashboard = ({students,exams,onNewExam,onNewGuide,onSeeAll,instructor}) =>
 };
 
 /* ─── NEW STUDENT (schermata intera) ────────────────────────────────────────── */
-const NewStudent = ({onSave, onBack, editStudent}) => {
+const NewStudent = ({onSave, onBack, editStudent, onDelete}) => {
   const isEdit = !!editStudent;
   const [form, setForm] = useState(
     editStudent || {nome:"",cognome:"",dob:"",tel:"",patente:"B (Auto)",stato:"In corso",note:""}
@@ -531,6 +531,13 @@ const NewStudent = ({onSave, onBack, editStudent}) => {
             {isEdit?"Salva Modifiche":"Salva Allievo"}
           </button>
         </div>
+        {isEdit && onDelete && (
+          <button onClick={()=>onDelete(form)} style={{
+            width:"100%",marginTop:10,padding:14,borderRadius:14,cursor:"pointer",
+            background:"rgba(239,68,68,.1)",border:"1px solid rgba(239,68,68,.3)",
+            color:T.red,fontSize:14,fontWeight:800,letterSpacing:"0.04em",
+          }}>🗑 Elimina allievo</button>
+        )}
       </div>
     </div>
   );
@@ -823,7 +830,7 @@ const GuidesList = ({students, guides, onNewGuide, onEditGuide}) => {
 };
 
 /* ─── NEW GUIDE (scheda guida rapida) ───────────────────────────────────────── */
-const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide}) => {
+const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide, onDelete}) => {
   const isEdit = !!editGuide;
   const now = new Date();
   const todayISO = now.toISOString().slice(0,10);
@@ -1057,6 +1064,13 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide}
             <span style={{display:"flex"}}>{Ico.wheel}</span> {isEdit?"Salva Modifiche":"Salva Guida"}
           </button>
         </div>
+        {isEdit && onDelete && (
+          <button onClick={()=>onDelete(editGuide)} style={{
+            width:"100%",marginTop:10,padding:14,borderRadius:14,cursor:"pointer",
+            background:"rgba(239,68,68,.1)",border:"1px solid rgba(239,68,68,.3)",
+            color:T.red,fontSize:14,fontWeight:800,letterSpacing:"0.04em",
+          }}>🗑 Elimina guida</button>
+        )}
       </div>
     </div>
   );
@@ -1338,10 +1352,11 @@ const NewExam = ({students,guides,onSave,onBack}) => {
           </div>
 
           <Field label="Esito">
-            <div style={{display:"flex",gap:8}}>
-              <EsitoBtn val="Promosso"  color={T.green}  icon={Ico.check} label="PROMOSSO"/>
-              <EsitoBtn val="Bocciato"  color={T.red}    icon={Ico.xmark} label="BOCCIATO"/>
-              <EsitoBtn val="Interrotto" color={T.blue}  icon={Ico.pause} label="INTERROTTO"/>
+            <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+              <EsitoBtn val="In programma" color={T.orange} icon="📅" label="IN PROGRAMMA"/>
+              <EsitoBtn val="Promosso"     color={T.green}  icon={Ico.check} label="PROMOSSO"/>
+              <EsitoBtn val="Bocciato"     color={T.red}    icon={Ico.xmark} label="BOCCIATO"/>
+              <EsitoBtn val="Interrotto"   color={T.blue}   icon={Ico.pause} label="INTERROTTO"/>
             </div>
           </Field>
 
@@ -2787,12 +2802,16 @@ export default function App() {
     showToast("Esame salvato ✓");
   };
 
+  const saving = useRef(false);
+
   const handleSaveStudent = async (student) => {
+    if(saving.current) return;
+    saving.current = true;
     const {data, error} = await supabase.from("students")
       .insert({...student, instructor_id: session.user.id})
       .select().single();
+    saving.current = false;
     if(error || !data){
-      // insert fallito — ricarica da DB per essere sicuri
       const {data: fresh} = await supabase.from("students").select("*").order("created_at");
       if(fresh) setStudents(fresh);
       showToast("Errore nel salvataggio — riprova", T.red);
@@ -2810,7 +2829,30 @@ export default function App() {
     showToast("Modifiche salvate ✓");
   };
 
+  const handleDeleteStudent = async (student) => {
+    if(!window.confirm(`Eliminare ${student.nome} ${student.cognome}? Tutti i suoi dati verranno cancellati.`)) return;
+    await supabase.from("students").delete().eq("id", student.id);
+    setStudents(p=>p.filter(s=>s.id!==student.id));
+    setGuides(p=>p.filter(g=>g.sid!==student.id));
+    setExams(p=>p.filter(e=>e.sid!==student.id));
+    setStudentOpen(false);
+    setEditStudent(null);
+    setActive("students");
+    showToast("Allievo eliminato", T.orange);
+  };
+
+  const handleDeleteGuide = async (guide) => {
+    if(!window.confirm("Eliminare questa guida?")) return;
+    await supabase.from("guides").delete().eq("id", guide.id);
+    setGuides(p=>p.filter(g=>g.id!==guide.id));
+    closeGuide();
+    setActive("guides");
+    showToast("Guida eliminata", T.orange);
+  };
+
   const handleSaveGuide = async (guide) => {
+    if(saving.current) return;
+    saving.current = true;
     const uid = session.user.id;
     const isEdit = !!editGuide;
     const payload = {
@@ -2839,11 +2881,13 @@ export default function App() {
       if(error || !data){
         const {data: fresh} = await supabase.from("guides").select("*").order("data");
         if(fresh) setGuides(fresh.map(r=>({...r,sid:r.student_id})));
+        saving.current = false;
         showToast("Errore nel salvataggio — riprova", T.red);
         return;
       }
       setGuides(p=>[...p,{...data,id:data.id,sid:data.student_id}]);
     }
+    saving.current = false;
     setGuideOpen(false);
     setGuidePreset(null);
     if(!detailId) setActive("guides");
@@ -2882,8 +2926,8 @@ export default function App() {
   const navActive = active;
 
   const renderScreen = () => {
-    if(editStudent) return <NewStudent editStudent={editStudent} onSave={handleUpdateStudent} onBack={()=>setEditStudent(null)}/>;
-    if(guideOpen)   return <NewGuide students={students} guides={guides} onSave={handleSaveGuide} onBack={closeGuide} presetStudentId={guidePreset} editGuide={editGuide}/>;
+    if(editStudent) return <NewStudent editStudent={editStudent} onSave={handleUpdateStudent} onBack={()=>setEditStudent(null)} onDelete={handleDeleteStudent}/>;
+    if(guideOpen)   return <NewGuide students={students} guides={guides} onSave={handleSaveGuide} onBack={closeGuide} presetStudentId={guidePreset} editGuide={editGuide} onDelete={handleDeleteGuide}/>;
     if(examOpen)    return <NewExam students={students} guides={guides} onSave={handleSaveExam} onBack={()=>setExamOpen(false)}/>;
     if(studentOpen) return <NewStudent onSave={handleSaveStudent} onBack={()=>setStudentOpen(false)}/>;
     if(detailId){
