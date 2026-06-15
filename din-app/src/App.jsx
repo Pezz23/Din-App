@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.11";
+const APP_VERSION = "1.02.14";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -362,7 +362,7 @@ const DonutChart = ({ data }) => {
 ═══════════════════════════════════════════════════════════════════════════════ */
 
 /* ─── DASHBOARD ──────────────────────────────────────────────────────────────── */
-const Dashboard = ({students,exams,onNewExam,onNewGuide,onSeeAll,instructor}) => {
+const Dashboard = ({students,exams,onNewGuide,onNewStudent,onSeeAll,instructor}) => {
   const total    = students.length;
   const conclusi = exams.filter(e=>e.esito==="Promosso"||e.esito==="Bocciato");
   const prom     = exams.filter(e=>e.esito==="Promosso").length;
@@ -451,14 +451,14 @@ const Dashboard = ({students,exams,onNewExam,onNewGuide,onSeeAll,instructor}) =>
         }}>
           <span style={{display:"flex"}}>{Ico.wheel}</span> NUOVA GUIDA
         </button>
-        <button onClick={onNewExam} style={{
+        <button onClick={onNewStudent} style={{
           width:"100%",padding:15,borderRadius:14,
           background:"transparent",border:`1px solid ${T.blue}`,
           color:T.blueL,fontSize:14,fontWeight:800,cursor:"pointer",
           display:"flex",alignItems:"center",justifyContent:"center",gap:10,
           letterSpacing:"0.04em",
         }}>
-          <span style={{display:"flex"}}>{Ico.exam}</span> NUOVO ESAME
+          <span style={{display:"flex"}}>{Ico.plus}</span> NUOVO ALLIEVO
         </button>
       </div>
     </div>
@@ -679,6 +679,18 @@ const StudentsList = ({students, setStudents, onNewStudent, onOpenStudent}) => {
     <div style={{padding:"0 0 100px",animation:"fadeUp .35s ease"}}>
       <ScreenTitle>Allievi</ScreenTitle>
 
+      {/* Nuovo Allievo in cima */}
+      <div style={{margin:"0 16px 14px"}}>
+        <button onClick={onNewStudent} style={{
+          width:"100%",padding:14,borderRadius:14,background:T.blue,
+          border:"none",color:"#fff",fontSize:14,fontWeight:800,cursor:"pointer",
+          display:"flex",alignItems:"center",justifyContent:"center",gap:10,
+          boxShadow:`0 6px 20px rgba(29,110,245,.35)`,letterSpacing:"0.04em",
+        }}>
+          <span style={{display:"flex"}}>{Ico.plus}</span> NUOVO ALLIEVO
+        </button>
+      </div>
+
       {/* Search */}
       <div style={{margin:"0 16px 12px",display:"flex",gap:10}}>
         <div style={{flex:1,position:"relative"}}>
@@ -725,18 +737,6 @@ const StudentsList = ({students, setStudents, onNewStudent, onOpenStudent}) => {
             {i<filtered.length-1&&<Divider/>}
           </div>
         ))}
-      </div>
-
-      {/* Add button */}
-      <div style={{margin:"14px 16px 0"}}>
-        <button onClick={onNewStudent} style={{
-          width:"100%",padding:16,borderRadius:14,background:T.blue,
-          border:"none",color:"#fff",fontSize:14,fontWeight:800,cursor:"pointer",
-          display:"flex",alignItems:"center",justifyContent:"center",gap:10,
-          boxShadow:`0 6px 20px rgba(29,110,245,.35)`,letterSpacing:"0.04em",
-        }}>
-          <span style={{display:"flex"}}>{Ico.plus}</span> NUOVO ALLIEVO
-        </button>
       </div>
     </div>
   );
@@ -1090,6 +1090,18 @@ const ExamsList = ({students, exams, onNewExam}) => {
     <div style={{padding:"0 0 100px",animation:"fadeUp .35s ease"}}>
       <ScreenTitle>Esami</ScreenTitle>
 
+      {/* Nuovo Esame in cima */}
+      <div style={{margin:"0 16px 14px"}}>
+        <button onClick={onNewExam} style={{
+          width:"100%",padding:14,borderRadius:14,background:T.blue,
+          border:"none",color:"#fff",fontSize:14,fontWeight:800,cursor:"pointer",
+          display:"flex",alignItems:"center",justifyContent:"center",gap:10,
+          boxShadow:`0 6px 20px rgba(29,110,245,.35)`,letterSpacing:"0.04em",
+        }}>
+          <span style={{display:"flex"}}>{Ico.plus}</span> NUOVO ESAME
+        </button>
+      </div>
+
       {/* Search */}
       <div style={{margin:"0 16px 14px",position:"relative"}}>
         <span style={{position:"absolute",left:14,top:"50%",transform:"translateY(-50%)",color:T.sec,display:"flex"}}>{Ico.search}</span>
@@ -1124,18 +1136,6 @@ const ExamsList = ({students, exams, onNewExam}) => {
             </div>
           );
         })}
-      </div>
-
-      {/* Add */}
-      <div style={{margin:"14px 16px 0"}}>
-        <button onClick={onNewExam} style={{
-          width:"100%",padding:16,borderRadius:14,background:T.blue,
-          border:"none",color:"#fff",fontSize:14,fontWeight:800,cursor:"pointer",
-          display:"flex",alignItems:"center",justifyContent:"center",gap:10,
-          boxShadow:`0 6px 20px rgba(29,110,245,.35)`,letterSpacing:"0.04em",
-        }}>
-          <span style={{display:"flex"}}>{Ico.plus}</span> NUOVO ESAME
-        </button>
       </div>
     </div>
   );
@@ -2937,7 +2937,7 @@ export default function App() {
       if(st) return <StudentDetail student={st} guides={guides} exams={exams} onBack={()=>setDetailId(null)} onNewGuide={openNewGuide} onEdit={setEditStudent}/>;
     }
     switch(active){
-      case "dashboard": return <Dashboard students={students} exams={exams} onNewExam={()=>setExamOpen(true)} onNewGuide={()=>openNewGuide(null)} onSeeAll={()=>setActive("exams")} instructor={instructor}/>;
+      case "dashboard": return <Dashboard students={students} exams={exams} onNewGuide={()=>openNewGuide(null)} onNewStudent={()=>setStudentOpen(true)} onSeeAll={()=>setActive("exams")} instructor={instructor}/>;
       case "students":  return <StudentsList students={students} setStudents={setStudents} onNewStudent={()=>setStudentOpen(true)} onOpenStudent={setDetailId}/>;
       case "exams":     return <ExamsList students={students} exams={exams} onNewExam={()=>setExamOpen(true)}/>;
       case "guides":    return <GuidesList students={students} guides={guides} onNewGuide={openNewGuide} onEditGuide={openEditGuide}/>;
@@ -2948,7 +2948,7 @@ export default function App() {
       case "profile":   return <Profile students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")}/>;
       case "legal":     return <LegalProtection onBack={()=>setActive("dashboard")}/>;
       case "export":    return <ExportData students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")}/>;
-      default:          return <Dashboard students={students} exams={exams} onNewExam={()=>setExamOpen(true)} onNewGuide={()=>openNewGuide(null)} onSeeAll={()=>setActive("exams")}/>;
+      default:          return <Dashboard students={students} exams={exams} onNewGuide={()=>openNewGuide(null)} onNewStudent={()=>setStudentOpen(true)} onSeeAll={()=>setActive("exams")} instructor={instructor}/>;
     }
   };
 
