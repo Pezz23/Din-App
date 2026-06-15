@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.18";
+const APP_VERSION = "1.02.19";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -416,15 +416,15 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
         });
         const oreComp   = guideMeseComp.length;
         const oreProg   = guideMeseProg.length;
-        const oreTotali = oreComp + oreProg;
+        const oreTotali = oreComp + oreProg; // per guadagno previsto
 
         const guideAnnoComp = guides.filter(g=>{
           if((g.status||"completata")!=="completata") return false;
           return new Date(g.data).getFullYear()===yy;
         }).length;
 
-        const guadMese = oreComp    * tariffa;
-        const guadPrev = oreTotali  * tariffa;
+        const guadMese = oreComp   * tariffa;
+        const guadPrev = oreTotali * tariffa;
         const guadAnno = guideAnnoComp * tariffa;
         const pctObj   = obiettivo>0 ? Math.min(guadAnno/obiettivo, 1) : 0;
 
@@ -453,13 +453,13 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
               {tariffa===0 && <span style={{fontSize:9,color:T.orange,fontWeight:700}}>→ Imposta nel profilo</span>}
             </div>
 
-            {/* Riga unica: ore comp / ore prev / tariffa / guadagno mese */}
+            {/* Riga: ORE COMP / ORE IN PROG (solo programmate) / TARIFFA / GUAD. MESE */}
             <div style={{display:"flex",gap:8,marginBottom:12}}>
               {[
                 {label:"ORE COMP.", val:`${oreComp}h`, color:T.blue},
-                {label:"ORE PREV.", val:`${oreTotali}h`, color:T.orange, sub: oreProg>0?`+${oreProg} prog.`:null},
+                {label:"ORE PROG.", val:`${oreProg}h`, color:T.orange, sub: oreProg>0?`prev. ${fmtEuro(guadPrev)}`:null},
                 {label:"TARIFFA", val:`€${tariffa}/h`, color:T.pri},
-                {label:"GUAD. MESE", val:fmtEuro(guadMese), color:T.green, sub: oreProg>0?`prev. ${fmtEuro(guadPrev)}`:null},
+                {label:"GUAD. MESE", val:fmtEuro(guadMese), color:T.green},
               ].map((item,i)=>(
                 <div key={i} style={{flex:1,background:T.card2,borderRadius:10,padding:"9px 6px",textAlign:"center"}}>
                   <div style={{fontSize:9,color:T.sec,fontWeight:700,letterSpacing:"0.05em",marginBottom:3,whiteSpace:"nowrap"}}>{item.label}</div>
@@ -3148,9 +3148,13 @@ export default function App() {
         .update(payload).eq("id", guide.id).select().single();
       if(error || !data){
         showToast("Errore nel salvataggio — riprova", T.red);
+        saving.current = false;
         return;
       }
-      setGuides(p=>p.map(g=>g.id===guide.id?{...data,id:data.id,sid:data.student_id}:g));
+      // ricarica tutte le guide per garantire sincronizzazione status
+      const {data: fresh} = await supabase.from("guides").select("*").order("data");
+      if(fresh) setGuides(fresh.map(r=>({...r,id:r.id,sid:r.student_id})));
+      else setGuides(p=>p.map(g=>g.id===guide.id?{...data,id:data.id,sid:data.student_id}:g));
       setEditGuide(null);
     } else {
       const {data, error} = await supabase.from("guides")
