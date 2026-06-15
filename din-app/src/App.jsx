@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.17";
+const APP_VERSION = "1.02.18";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -470,7 +470,10 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
             </div>
 
             {/* Obiettivo annuale con donut */}
-            <div style={{background:T.card2,borderRadius:12,padding:"12px 14px",display:"flex",alignItems:"center",gap:14}}>
+            <div style={{background:T.card2,borderRadius:12,padding:"12px 14px",display:"flex",alignItems:"center",gap:14,
+              border:`1px solid ${T.blue}50`,
+              boxShadow:`0 0 12px rgba(29,110,245,.15), inset 0 0 0 1px rgba(29,110,245,.06)`,
+            }}>
               {/* Donut SVG */}
               <div style={{flexShrink:0,position:"relative",width:104,height:104}}>
                 <svg width="104" height="104" viewBox="0 0 104 104">
