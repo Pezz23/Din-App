@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.21";
+const APP_VERSION = "1.02.22";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -404,20 +404,18 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
         const tariffa   = parseFloat(instructor?.tariffa_oraria)||0;
         const obiettivo = parseFloat(instructor?.obiettivo_annuale)||0;
         const lastReset = instructor?.last_reset ? new Date(instructor.last_reset) : null;
+        // normalizza a mezzanotte per confronto solo-data
+        const resetDay = lastReset ? new Date(lastReset.getFullYear(),lastReset.getMonth(),lastReset.getDate()) : null;
 
-        // guide completate dal last_reset in poi (o tutte se non impostato)
+        // ORE COMP. e GUAD. PERIODO: filtrano per last_reset
         const guidePeriodoComp = guides.filter(g=>{
           if((g.status||"completata")!=="completata") return false;
-          if(!lastReset) return true;
-          return new Date(g.data+"T00:00:00") >= lastReset;
+          if(!resetDay) return true;
+          return new Date(g.data+"T00:00:00") >= resetDay;
         });
 
-        // guide in programma dal last_reset in poi
-        const guidePeriodoProg = guides.filter(g=>{
-          if(g.status!=="in_programma") return false;
-          if(!lastReset) return true;
-          return new Date(g.data+"T00:00:00") >= lastReset;
-        });
+        // ORE PROG.: ignora last_reset, mostra sempre tutte le guide in programma
+        const guidePeriodoProg = guides.filter(g=> g.status==="in_programma");
 
         const oreComp   = guidePeriodoComp.length;
         const oreProg   = guidePeriodoProg.length;
