@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.20";
+const APP_VERSION = "1.02.21";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -362,7 +362,7 @@ const DonutChart = ({ data }) => {
 ═══════════════════════════════════════════════════════════════════════════════ */
 
 /* ─── DASHBOARD ──────────────────────────────────────────────────────────────── */
-const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instructor}) => {
+const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instructor,onUpdateInstructor}) => {
   const total    = students.length;
   const conclusi = exams.filter(e=>e.esito==="Promosso"||e.esito==="Bocciato");
   const prom     = exams.filter(e=>e.esito==="Promosso").length;
@@ -403,32 +403,50 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
         const yy = now.getFullYear();
         const tariffa   = parseFloat(instructor?.tariffa_oraria)||0;
         const obiettivo = parseFloat(instructor?.obiettivo_annuale)||0;
+        const lastReset = instructor?.last_reset ? new Date(instructor.last_reset) : null;
 
-        const guideMeseComp = guides.filter(g=>{
+        // guide completate dal last_reset in poi (o tutte se non impostato)
+        const guidePeriodoComp = guides.filter(g=>{
           if((g.status||"completata")!=="completata") return false;
-          const d = new Date(g.data);
-          return d.getMonth()===mm && d.getFullYear()===yy;
+          if(!lastReset) return true;
+          return new Date(g.data+"T00:00:00") >= lastReset;
         });
-        const guideMeseProg = guides.filter(g=>{
+
+        // guide in programma dal last_reset in poi
+        const guidePeriodoProg = guides.filter(g=>{
           if(g.status!=="in_programma") return false;
-          const d = new Date(g.data);
-          return d.getMonth()===mm && d.getFullYear()===yy;
+          if(!lastReset) return true;
+          return new Date(g.data+"T00:00:00") >= lastReset;
         });
-        const oreComp   = guideMeseComp.length;
-        const oreProg   = guideMeseProg.length;
-        const oreTotali = oreComp + oreProg; // per guadagno previsto
+
+        const oreComp   = guidePeriodoComp.length;
+        const oreProg   = guidePeriodoProg.length;
+        const oreTotali = oreComp + oreProg;
 
         const guideAnnoComp = guides.filter(g=>{
           if((g.status||"completata")!=="completata") return false;
           return new Date(g.data).getFullYear()===yy;
         }).length;
 
-        const guadMese = oreComp   * tariffa;
-        const guadPrev = oreTotali * tariffa;
-        const guadAnno = guideAnnoComp * tariffa;
-        const pctObj   = obiettivo>0 ? Math.min(guadAnno/obiettivo, 1) : 0;
+        const guadPeriodo = oreComp   * tariffa;
+        const guadPrev    = oreTotali * tariffa;
+        const guadAnno    = guideAnnoComp * tariffa;
+        const pctObj      = obiettivo>0 ? Math.min(guadAnno/obiettivo, 1) : 0;
 
         const fmtEuro = (n) => n.toLocaleString("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:0});
+
+        const handleReset = async () => {
+          if(!window.confirm("Avviare un nuovo periodo? Le ore e il guadagno del periodo corrente verranno azzerati. I dati storici rimangono intatti.")) return;
+          const {data} = await supabase.from("instructors")
+            .update({last_reset: new Date().toISOString()})
+            .eq("id", instructor.id).select().single();
+          if(data && onUpdateInstructor) onUpdateInstructor(data);
+        };
+
+        // data ultimo reset formattata
+        const resetLabel = lastReset
+          ? `dal ${lastReset.toLocaleDateString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric"})}`
+          : "da sempre";
 
         return (
           <div style={{
@@ -443,17 +461,25 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
               <div style={{display:"flex",alignItems:"center",gap:8}}>
                 <div style={{width:26,height:26,borderRadius:7,background:`${T.blue}25`,display:"flex",alignItems:"center",justifyContent:"center",color:T.blue,fontSize:13,fontWeight:900}}>€</div>
-                <span style={{fontSize:11,fontWeight:800,color:T.blue,letterSpacing:"0.1em"}}>ATTIVITÀ ECONOMICA</span>
+                <div>
+                  <div style={{fontSize:11,fontWeight:800,color:T.blue,letterSpacing:"0.1em"}}>ATTIVITÀ ECONOMICA</div>
+                  <div style={{fontSize:9,color:T.sec,marginTop:1}}>{resetLabel}</div>
+                </div>
               </div>
-              {tariffa===0 && <span style={{fontSize:9,color:T.orange,fontWeight:700}}>→ Imposta nel profilo</span>}
+              <button onClick={handleReset} style={{
+                background:`${T.orange}15`,border:`1px solid ${T.orange}40`,
+                borderRadius:8,padding:"5px 10px",cursor:"pointer",
+                color:T.orange,fontSize:9,fontWeight:800,letterSpacing:"0.06em",
+                whiteSpace:"nowrap",
+              }}>↺ NUOVO PERIODO</button>
             </div>
 
-            {/* Riga: 3 celle — ORE COMP / ORE PROG / GUAD. MESE */}
+            {/* Riga: 3 celle — ORE COMP / ORE PROG / GUAD. PERIODO */}
             <div style={{display:"flex",gap:8,marginBottom:12}}>
               {[
                 {label:"ORE COMP.", val:`${oreComp}h`, color:T.blue},
                 {label:"ORE PROG.", val:`${oreProg}h`, color:T.orange, sub: oreProg>0?`prev. ${fmtEuro(guadPrev)}`:null},
-                {label:"GUAD. MESE", val:fmtEuro(guadMese), color:T.green},
+                {label:"GUAD. PERIODO", val:fmtEuro(guadPeriodo), color:T.green},
               ].map((item,i)=>(
                 <div key={i} style={{flex:1,background:T.card2,borderRadius:10,padding:"9px 8px",textAlign:"center"}}>
                   <div style={{fontSize:9,color:T.sec,fontWeight:700,letterSpacing:"0.05em",marginBottom:3,whiteSpace:"nowrap"}}>{item.label}</div>
@@ -3207,7 +3233,7 @@ export default function App() {
       if(st) return <StudentDetail student={st} guides={guides} exams={exams} onBack={()=>setDetailId(null)} onNewGuide={openNewGuide} onEdit={setEditStudent}/>;
     }
     switch(active){
-      case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewStudent={()=>setStudentOpen(true)} onSeeAll={()=>setActive("exams")} instructor={instructor}/>;
+      case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewStudent={()=>setStudentOpen(true)} onSeeAll={()=>setActive("exams")} instructor={instructor} onUpdateInstructor={data=>setInstructor(data)}/>;
       case "students":  return <StudentsList students={students} setStudents={setStudents} onNewStudent={()=>setStudentOpen(true)} onOpenStudent={setDetailId}/>;
       case "exams":     return <ExamsList students={students} exams={exams} onNewExam={()=>setExamOpen(true)} onEditExam={setEditExam}/>;
       case "guides":    return <GuidesList students={students} guides={guides} onNewGuide={openNewGuide} onEditGuide={openEditGuide}/>;
@@ -3218,7 +3244,7 @@ export default function App() {
       case "profile":   return <Profile students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")} onUpdateInstructor={data=>setInstructor(data)}/>;
       case "legal":     return <LegalProtection onBack={()=>setActive("dashboard")}/>;
       case "export":    return <ExportData students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")}/>;
-      default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewStudent={()=>setStudentOpen(true)} onSeeAll={()=>setActive("exams")} instructor={instructor}/>;
+      default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewStudent={()=>setStudentOpen(true)} onSeeAll={()=>setActive("exams")} instructor={instructor} onUpdateInstructor={data=>setInstructor(data)}/>;
     }
   };
 
