@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.19";
+const APP_VERSION = "1.02.20";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -430,11 +430,6 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
 
         const fmtEuro = (n) => n.toLocaleString("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:0});
 
-        // SVG donut
-        const R = 42; const SW = 6; const CX = 52; const CY = 52;
-        const circ = 2 * Math.PI * R;
-        const dash = pctObj * circ;
-
         return (
           <div style={{
             margin:"0 16px 16px",
@@ -453,70 +448,65 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
               {tariffa===0 && <span style={{fontSize:9,color:T.orange,fontWeight:700}}>→ Imposta nel profilo</span>}
             </div>
 
-            {/* Riga: ORE COMP / ORE IN PROG (solo programmate) / TARIFFA / GUAD. MESE */}
+            {/* Riga: 3 celle — ORE COMP / ORE PROG / GUAD. MESE */}
             <div style={{display:"flex",gap:8,marginBottom:12}}>
               {[
                 {label:"ORE COMP.", val:`${oreComp}h`, color:T.blue},
                 {label:"ORE PROG.", val:`${oreProg}h`, color:T.orange, sub: oreProg>0?`prev. ${fmtEuro(guadPrev)}`:null},
-                {label:"TARIFFA", val:`€${tariffa}/h`, color:T.pri},
                 {label:"GUAD. MESE", val:fmtEuro(guadMese), color:T.green},
               ].map((item,i)=>(
-                <div key={i} style={{flex:1,background:T.card2,borderRadius:10,padding:"9px 6px",textAlign:"center"}}>
+                <div key={i} style={{flex:1,background:T.card2,borderRadius:10,padding:"9px 8px",textAlign:"center"}}>
                   <div style={{fontSize:9,color:T.sec,fontWeight:700,letterSpacing:"0.05em",marginBottom:3,whiteSpace:"nowrap"}}>{item.label}</div>
-                  <div style={{fontSize:13,fontWeight:900,color:item.color,lineHeight:1.1}}>{item.val}</div>
+                  <div style={{fontSize:15,fontWeight:900,color:item.color,lineHeight:1.1}}>{item.val}</div>
                   {item.sub && <div style={{fontSize:8,color:T.sec,marginTop:2}}>{item.sub}</div>}
                 </div>
               ))}
             </div>
 
-            {/* Obiettivo annuale con donut */}
-            <div style={{background:T.card2,borderRadius:12,padding:"12px 14px",display:"flex",alignItems:"center",gap:14,
+            {/* Obiettivo annuale — altezza ridotta, allineata alle celle */}
+            <div style={{background:T.card2,borderRadius:10,padding:"9px 14px",display:"flex",alignItems:"center",gap:12,
               border:`1px solid ${T.blue}50`,
               boxShadow:`0 0 12px rgba(29,110,245,.15), inset 0 0 0 1px rgba(29,110,245,.06)`,
             }}>
-              {/* Donut SVG */}
-              <div style={{flexShrink:0,position:"relative",width:104,height:104}}>
-                <svg width="104" height="104" viewBox="0 0 104 104">
-                  {/* Traccia sfondo */}
-                  <circle cx={CX} cy={CY} r={R} fill="none"
-                    stroke={T.border} strokeWidth={SW}/>
-                  {/* Traccia progresso */}
-                  <circle cx={CX} cy={CY} r={R} fill="none"
-                    stroke="url(#dinGrad)" strokeWidth={SW}
-                    strokeLinecap="round"
-                    strokeDasharray={`${dash} ${circ}`}
-                    transform={`rotate(-90 ${CX} ${CY})`}
-                    style={{transition:"stroke-dasharray .8s ease"}}/>
-                  <defs>
-                    <linearGradient id="dinGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor={T.blue}/>
-                      <stop offset="100%" stopColor="#00C6FF"/>
-                    </linearGradient>
-                  </defs>
-                  {/* Testo centrale */}
-                  <text x={CX} y={CY-6} textAnchor="middle" fill={T.pri} fontSize="15" fontWeight="900" fontFamily="Barlow Condensed, sans-serif">
-                    {fmtEuro(guadAnno)}
-                  </text>
-                  <text x={CX} y={CY+10} textAnchor="middle" fill={T.sec} fontSize="8" fontWeight="600">
-                    su {obiettivo>0?fmtEuro(obiettivo):"—"}
-                  </text>
-                  <text x={CX} y={CY+24} textAnchor="middle"
-                    fill={pctObj>=1?T.green:T.blue} fontSize="12" fontWeight="900" fontFamily="Barlow Condensed, sans-serif">
-                    {obiettivo>0?`${Math.round(pctObj*100)}%`:"—"}
-                  </text>
-                </svg>
-              </div>
-              {/* Testo a fianco */}
-              <div style={{flex:1}}>
-                <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:6}}>Obiettivo Annuale</div>
-                <div style={{fontSize:22,fontWeight:900,color:pctObj>=1?T.green:T.pri,fontFamily:"'Barlow Condensed'"}}>{obiettivo>0?fmtEuro(obiettivo):"Non impostato"}</div>
+              {/* Donut compatto */}
+              {(() => {
+                const R2=18, SW2=4, CX2=24, CY2=24;
+                const circ2 = 2*Math.PI*R2;
+                const dash2 = pctObj*circ2;
+                return (
+                  <svg width="48" height="48" viewBox="0 0 48 48" style={{flexShrink:0}}>
+                    <circle cx={CX2} cy={CY2} r={R2} fill="none" stroke={T.border} strokeWidth={SW2}/>
+                    <circle cx={CX2} cy={CY2} r={R2} fill="none"
+                      stroke="url(#dinGrad2)" strokeWidth={SW2}
+                      strokeLinecap="round"
+                      strokeDasharray={`${dash2} ${circ2}`}
+                      transform={`rotate(-90 ${CX2} ${CY2})`}/>
+                    <defs>
+                      <linearGradient id="dinGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor={T.blue}/>
+                        <stop offset="100%" stopColor="#00C6FF"/>
+                      </linearGradient>
+                    </defs>
+                    <text x={CX2} y={CY2+4} textAnchor="middle"
+                      fill={pctObj>=1?T.green:T.blue} fontSize="8" fontWeight="900"
+                      fontFamily="Barlow Condensed, sans-serif">
+                      {obiettivo>0?`${Math.round(pctObj*100)}%`:"—"}
+                    </text>
+                  </svg>
+                );
+              })()}
+              {/* Testo */}
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:9,color:T.sec,fontWeight:700,letterSpacing:"0.06em",textTransform:"uppercase",marginBottom:2}}>Obiettivo Annuale</div>
+                <div style={{display:"flex",alignItems:"baseline",gap:6,flexWrap:"wrap"}}>
+                  <span style={{fontSize:13,fontWeight:900,color:pctObj>=1?T.green:T.pri}}>{fmtEuro(guadAnno)}</span>
+                  <span style={{fontSize:9,color:T.sec}}>su {obiettivo>0?fmtEuro(obiettivo):"non impostato"}</span>
+                </div>
                 {obiettivo>0 && (
-                  <>
-                    <div style={{fontSize:11,color:T.sec,marginTop:4}}>Raggiunto: <span style={{color:T.green,fontWeight:700}}>{fmtEuro(guadAnno)}</span></div>
-                    <div style={{fontSize:11,color:T.sec,marginTop:2}}>Mancano: <span style={{color:T.orange,fontWeight:700}}>{fmtEuro(Math.max(obiettivo-guadAnno,0))}</span></div>
-                  </>
+                  <div style={{fontSize:9,color:T.sec,marginTop:2}}>
+                    Mancano <span style={{color:T.orange,fontWeight:700}}>{fmtEuro(Math.max(obiettivo-guadAnno,0))}</span>
+                  </div>
                 )}
-                {obiettivo===0 && <div style={{fontSize:11,color:T.sec,marginTop:4}}>Imposta un obiettivo nel profilo</div>}
               </div>
             </div>
           </div>
