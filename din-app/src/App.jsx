@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.25";
+const APP_VERSION = "1.02.26";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -362,9 +362,7 @@ const DonutChart = ({ data }) => {
 ═══════════════════════════════════════════════════════════════════════════════ */
 
 /* ─── DASHBOARD ──────────────────────────────────────────────────────────────── */
-const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instructor,onUpdateInstructor}) => {
-  const [, forceRender] = useState(0);
-
+const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor}) => {
   const total    = students.length;
   const conclusi = exams.filter(e=>e.esito==="Promosso"||e.esito==="Bocciato");
   const prom     = exams.filter(e=>e.esito==="Promosso").length;
@@ -373,56 +371,11 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
   const examTot  = exams.filter(e=>e.esito!=="In programma").length;
   const pct      = conclusi.length>0 ? Math.round(prom/conclusi.length*100) : 0;
 
-  const now       = new Date();
-  const yy        = now.getFullYear();
-  const tariffa   = parseFloat(instructor?.tariffa_oraria)||0;
-  const obiettivo = parseFloat(instructor?.obiettivo_annuale)||0;
-
-  const lastResetRaw = instructor?.last_reset ? new Date(instructor.last_reset) : null;
-  const resetDay = lastResetRaw
-    ? new Date(lastResetRaw.getFullYear(), lastResetRaw.getMonth(), lastResetRaw.getDate())
-    : null;
-
-  const guidePeriodoComp = guides.filter(g=>{
-    if((g.status||"completata")!=="completata") return false;
-    if(!resetDay) return true;
-    return new Date(g.data+"T00:00:00") >= resetDay;
-  });
-  const guidePeriodoProg = guides.filter(g=> g.status==="in_programma");
-
-  const oreComp   = guidePeriodoComp.length;
-  const oreProg   = guidePeriodoProg.length;
-  const oreTotali = oreComp + oreProg;
-
-  const guideAnnoComp = guides.filter(g=>{
-    if((g.status||"completata")!=="completata") return false;
-    return new Date(g.data).getFullYear()===yy;
-  }).length;
-
-  const guadPeriodo = oreComp   * tariffa;
-  const guadPrev    = oreTotali * tariffa;
-  const guadAnno    = guideAnnoComp * tariffa;
-  const pctObj      = obiettivo>0 ? Math.min(guadAnno/obiettivo, 1) : 0;
-  const fmtEuro     = (n) => n.toLocaleString("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:0});
-  const resetLabel  = resetDay
-    ? `dal ${resetDay.toLocaleDateString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric"})}`
-    : "da sempre";
-
-  const handleReset = async () => {
-    if(!window.confirm("Avviare un nuovo periodo? Ore completate e guadagno del periodo verranno azzerati. I dati storici rimangono intatti.")) return;
-    const {data, error} = await supabase
-      .from("instructors")
-      .update({last_reset: new Date().toISOString()})
-      .eq("id", instructor.id)
-      .select().single();
-    if(error || !data){ alert("Errore nel reset — riprova."); return; }
-    if(onUpdateInstructor) onUpdateInstructor(data);
-    forceRender(k=>k+1);
-  };
-
-  const R2=18, SW2=4, CX2=24, CY2=24;
-  const circ2 = 2*Math.PI*R2;
-  const dash2 = pctObj*circ2;
+  // guide di oggi
+  const todayISO = new Date().toISOString().slice(0,10);
+  const guideOggi = guides
+    .filter(g => g.data === todayISO)
+    .sort((a,b) => (a.ora||"").localeCompare(b.ora||""));
 
   const BigStat = ({label,value,color}) => (
     <div style={{flex:1,background:T.card,borderRadius:16,border:`1px solid ${T.border}`,borderLeft:`4px solid ${color||T.border}`,padding:"16px",minWidth:0}}>
@@ -435,72 +388,58 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
     <div style={{padding:"0 0 100px",animation:"fadeUp .35s ease"}}>
       <ScreenTitle>Dashboard</ScreenTitle>
 
-      <div style={{margin:"0 16px 18px",background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"18px"}}>
+      {/* Greeting */}
+      <div style={{margin:"0 16px 16px",background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"18px"}}>
         <div style={{fontSize:20,fontWeight:800,color:T.pri}}>Ciao {instructor?.nome||""}!</div>
         <div style={{fontSize:13,color:T.sec,marginTop:3}}>Ecco il riepilogo della tua attività.</div>
       </div>
 
-      {/* Card Attività Economica */}
-      <div style={{margin:"0 16px 16px",background:T.card,borderRadius:18,border:`1px solid ${T.blue}50`,padding:"14px 14px 16px",boxShadow:`0 0 18px rgba(29,110,245,.15)`}}>
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
-          <div style={{display:"flex",alignItems:"center",gap:8}}>
-            <div style={{width:26,height:26,borderRadius:7,background:`${T.blue}25`,display:"flex",alignItems:"center",justifyContent:"center",color:T.blue,fontSize:13,fontWeight:900}}>€</div>
-            <div>
-              <div style={{fontSize:11,fontWeight:800,color:T.blue,letterSpacing:"0.1em"}}>ATTIVITÀ ECONOMICA</div>
-              <div style={{fontSize:9,color:T.sec,marginTop:1}}>{resetLabel}</div>
-            </div>
-          </div>
-          <button onClick={handleReset} style={{background:`${T.orange}15`,border:`1px solid ${T.orange}40`,borderRadius:8,padding:"5px 10px",cursor:"pointer",color:T.orange,fontSize:9,fontWeight:800,letterSpacing:"0.06em",whiteSpace:"nowrap"}}>↺ NUOVO PERIODO</button>
-        </div>
-
-        <div style={{display:"flex",gap:8,marginBottom:12}}>
-          {[
-            {label:"ORE COMP.", val:`${oreComp}h`, color:T.blue},
-            {label:"ORE PROG.", val:`${oreProg}h`, color:T.orange, sub: oreProg>0?`prev. ${fmtEuro(guadPrev)}`:null},
-            {label:"GUAD. PERIODO", val:fmtEuro(guadPeriodo), color:T.green},
-          ].map((item,i)=>(
-            <div key={i} style={{flex:1,background:T.card2,borderRadius:10,padding:"9px 8px",textAlign:"center"}}>
-              <div style={{fontSize:9,color:T.sec,fontWeight:700,letterSpacing:"0.05em",marginBottom:3,whiteSpace:"nowrap"}}>{item.label}</div>
-              <div style={{fontSize:15,fontWeight:900,color:item.color,lineHeight:1.1}}>{item.val}</div>
-              {item.sub && <div style={{fontSize:8,color:T.sec,marginTop:2}}>{item.sub}</div>}
-            </div>
-          ))}
-        </div>
-
-        <div style={{background:T.card2,borderRadius:10,padding:"9px 14px",display:"flex",alignItems:"center",gap:12,border:`1px solid ${T.blue}50`}}>
-          <svg width="48" height="48" viewBox="0 0 48 48" style={{flexShrink:0}}>
-            <circle cx={CX2} cy={CY2} r={R2} fill="none" stroke={T.border} strokeWidth={SW2}/>
-            <circle cx={CX2} cy={CY2} r={R2} fill="none" stroke="url(#dinGrad2)" strokeWidth={SW2} strokeLinecap="round" strokeDasharray={`${dash2} ${circ2}`} transform={`rotate(-90 ${CX2} ${CY2})`}/>
-            <defs>
-              <linearGradient id="dinGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor={T.blue}/><stop offset="100%" stopColor="#00C6FF"/>
-              </linearGradient>
-            </defs>
-            <text x={CX2} y={CY2+4} textAnchor="middle" fill={pctObj>=1?T.green:T.blue} fontSize="8" fontWeight="900" fontFamily="Barlow Condensed, sans-serif">
-              {obiettivo>0?`${Math.round(pctObj*100)}%`:"—"}
-            </text>
-          </svg>
-          <div style={{flex:1,minWidth:0}}>
-            <div style={{fontSize:9,color:T.sec,fontWeight:700,letterSpacing:"0.06em",textTransform:"uppercase",marginBottom:2}}>Obiettivo Annuale</div>
-            <div style={{display:"flex",alignItems:"baseline",gap:6,flexWrap:"wrap"}}>
-              <span style={{fontSize:13,fontWeight:900,color:pctObj>=1?T.green:T.pri}}>{fmtEuro(guadAnno)}</span>
-              <span style={{fontSize:9,color:T.sec}}>su {obiettivo>0?fmtEuro(obiettivo):"non impostato"}</span>
-            </div>
-            {obiettivo>0&&<div style={{fontSize:9,color:T.sec,marginTop:2}}>Mancano <span style={{color:T.orange,fontWeight:700}}>{fmtEuro(Math.max(obiettivo-guadAnno,0))}</span></div>}
-          </div>
-        </div>
-      </div>
-
-      {/* Stats esami */}
+      {/* 6 stats esami */}
       <div style={{display:"flex",gap:10,margin:"0 16px 10px"}}>
-        <BigStat label="Allievi Totali" value={total.toLocaleString("it")}/>
-        <BigStat label="Promossi" value={prom.toLocaleString("it")} color={T.green}/>
+        <BigStat label="Allievi Totali" value={total}/>
+        <BigStat label="Promossi" value={prom} color={T.green}/>
         <BigStat label="Bocciati" value={bocc} color={T.red}/>
       </div>
       <div style={{display:"flex",gap:10,margin:"0 16px 16px"}}>
         <BigStat label="% Successo" value={`${pct}%`} color={T.blue}/>
-        <BigStat label="Esami Totali" value={examTot.toLocaleString("it")}/>
+        <BigStat label="Esami Totali" value={examTot}/>
         <BigStat label="In Corso" value={inCorso} color={T.orange}/>
+      </div>
+
+      {/* Guide di oggi */}
+      <div style={{margin:"0 16px 14px"}}>
+        <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:10}}>
+          Guide di Oggi
+        </div>
+        <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,overflow:"hidden"}}>
+          {guideOggi.length===0 ? (
+            <div style={{padding:24,textAlign:"center",color:T.sec,fontSize:13}}>
+              Nessuna guida programmata per oggi
+            </div>
+          ) : guideOggi.map((g,i)=>{
+            const st = students.find(s=>s.id===g.sid)||{nome:"—",cognome:"",id:0};
+            const isProg = g.status==="in_programma";
+            return (
+              <div key={g.id}>
+                <div style={{padding:"13px 16px",display:"flex",alignItems:"center",gap:12}}>
+                  <Avatar nome={st.nome} cognome={st.cognome} id={st.id} size={40}/>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontSize:14,fontWeight:700,color:T.pri}}>{st.nome} {st.cognome}</div>
+                    <div style={{fontSize:12,color:T.sec,marginTop:2}}>{g.ora||"—"} · {g.luogo||"—"}</div>
+                  </div>
+                  <span style={{
+                    fontSize:10,fontWeight:700,padding:"3px 8px",borderRadius:8,
+                    background:isProg?`${T.orange}20`:`${T.green}20`,
+                    color:isProg?T.orange:T.green,
+                    border:`1px solid ${isProg?T.orange+"30":T.green+"30"}`,
+                    whiteSpace:"nowrap",
+                  }}>{isProg?"📅 Prog.":"✅ Svolta"}</span>
+                </div>
+                {i<guideOggi.length-1&&<Divider/>}
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* CTA */}
@@ -508,8 +447,8 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
         <button onClick={onNewGuide} style={{width:"100%",padding:17,borderRadius:14,background:T.blue,border:"none",color:"#fff",fontSize:15,fontWeight:800,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,boxShadow:`0 8px 28px rgba(29,110,245,.4)`,letterSpacing:"0.04em"}}>
           <span style={{display:"flex"}}>{Ico.wheel}</span> NUOVA GUIDA
         </button>
-        <button onClick={onNewStudent} style={{width:"100%",padding:15,borderRadius:14,background:"transparent",border:`1px solid ${T.blue}`,color:T.blueL,fontSize:14,fontWeight:800,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,letterSpacing:"0.04em"}}>
-          <span style={{display:"flex"}}>{Ico.plus}</span> NUOVO ALLIEVO
+        <button onClick={onNewExam} style={{width:"100%",padding:15,borderRadius:14,background:"transparent",border:`1px solid ${T.blue}`,color:T.blueL,fontSize:14,fontWeight:800,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,letterSpacing:"0.04em"}}>
+          <span style={{display:"flex"}}>{Ico.exam}</span> NUOVO ESAME
         </button>
       </div>
     </div>
@@ -2982,7 +2921,7 @@ export default function App() {
       if(st) return <StudentDetail student={st} guides={guides} exams={exams} onBack={()=>setDetailId(null)} onNewGuide={openNewGuide} onEdit={setEditStudent}/>;
     }
     switch(active){
-      case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewStudent={()=>setStudentOpen(true)} onSeeAll={()=>setActive("exams")} instructor={instructor} onUpdateInstructor={data=>setInstructor(data)}/>;
+      case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor}/>;
       case "students":  return <StudentsList students={students} setStudents={setStudents} onNewStudent={()=>setStudentOpen(true)} onOpenStudent={setDetailId}/>;
       case "exams":     return <ExamsList students={students} exams={exams} onNewExam={()=>setExamOpen(true)} onEditExam={setEditExam}/>;
       case "guides":    return <GuidesList students={students} guides={guides} onNewGuide={openNewGuide} onEditGuide={openEditGuide}/>;
@@ -2993,7 +2932,7 @@ export default function App() {
       case "profile":   return <Profile students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")} onUpdateInstructor={data=>setInstructor(data)}/>;
       case "legal":     return <LegalProtection onBack={()=>setActive("dashboard")}/>;
       case "export":    return <ExportData students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")}/>;
-      default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewStudent={()=>setStudentOpen(true)} onSeeAll={()=>setActive("exams")} instructor={instructor} onUpdateInstructor={data=>setInstructor(data)}/>;
+      default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor}/>;
     }
   };
 
