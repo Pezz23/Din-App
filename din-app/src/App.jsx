@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.28";
+const APP_VERSION = "1.02.29";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -406,8 +406,18 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor}) => {
         <BigStat label="In Corso" value={inCorso} color={T.orange}/>
       </div>
 
+      {/* CTA */}
+      <div style={{margin:"0 16px 16px",display:"flex",flexDirection:"column",gap:10}}>
+        <button onClick={onNewGuide} style={{width:"100%",padding:17,borderRadius:14,background:T.blue,border:"none",color:"#fff",fontSize:15,fontWeight:800,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,boxShadow:`0 8px 28px rgba(29,110,245,.4)`,letterSpacing:"0.04em"}}>
+          <span style={{display:"flex"}}>{Ico.wheel}</span> NUOVA GUIDA
+        </button>
+        <button onClick={onNewExam} style={{width:"100%",padding:15,borderRadius:14,background:"transparent",border:`1px solid ${T.blue}`,color:T.blueL,fontSize:14,fontWeight:800,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,letterSpacing:"0.04em"}}>
+          <span style={{display:"flex"}}>{Ico.exam}</span> NUOVO ESAME
+        </button>
+      </div>
+
       {/* Guide di oggi */}
-      <div style={{margin:"0 16px 14px"}}>
+      <div style={{margin:"0 16px 0"}}>
         <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:10}}>
           Guide di Oggi
         </div>
@@ -419,13 +429,16 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor}) => {
           ) : guideOggi.map((g,i)=>{
             const st = students.find(s=>s.id===g.sid)||{nome:"—",cognome:"",id:0};
             const isProg = g.status==="in_programma";
+            const oraFmt = (g.ora||"").slice(0,5) || "—";
             return (
               <div key={g.id}>
                 <div style={{padding:"13px 16px",display:"flex",alignItems:"center",gap:12}}>
                   <Avatar nome={st.nome} cognome={st.cognome} id={st.id} size={40}/>
                   <div style={{flex:1,minWidth:0}}>
                     <div style={{fontSize:14,fontWeight:700,color:T.pri}}>{st.nome} {st.cognome}</div>
-                    <div style={{fontSize:12,color:T.sec,marginTop:2}}>{g.ora||"—"} · {g.luogo||"—"}</div>
+                    <div style={{fontSize:12,color:T.sec,marginTop:2}}>
+                      {fmtDate(g.data)} · {oraFmt} · {g.luogo||"—"}
+                    </div>
                   </div>
                   <span style={{
                     fontSize:10,fontWeight:700,padding:"3px 8px",borderRadius:8,
@@ -440,16 +453,6 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor}) => {
             );
           })}
         </div>
-      </div>
-
-      {/* CTA */}
-      <div style={{margin:"0 16px 0",display:"flex",flexDirection:"column",gap:10}}>
-        <button onClick={onNewGuide} style={{width:"100%",padding:17,borderRadius:14,background:T.blue,border:"none",color:"#fff",fontSize:15,fontWeight:800,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,boxShadow:`0 8px 28px rgba(29,110,245,.4)`,letterSpacing:"0.04em"}}>
-          <span style={{display:"flex"}}>{Ico.wheel}</span> NUOVA GUIDA
-        </button>
-        <button onClick={onNewExam} style={{width:"100%",padding:15,borderRadius:14,background:"transparent",border:`1px solid ${T.blue}`,color:T.blueL,fontSize:14,fontWeight:800,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,letterSpacing:"0.04em"}}>
-          <span style={{display:"flex"}}>{Ico.exam}</span> NUOVO ESAME
-        </button>
       </div>
     </div>
   );
