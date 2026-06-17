@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.30";
+const APP_VERSION = "1.02.31";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -757,6 +757,18 @@ const GuidesList = ({students, guides, onNewGuide, onEditGuide}) => {
     <div style={{padding:"0 0 100px",animation:"fadeUp .35s ease"}}>
       <ScreenTitle>Guide</ScreenTitle>
 
+      {/* Add */}
+      <div style={{margin:"0 16px 14px"}}>
+        <button onClick={()=>onNewGuide(null)} style={{
+          width:"100%",padding:16,borderRadius:14,background:T.blue,
+          border:"none",color:"#fff",fontSize:14,fontWeight:800,cursor:"pointer",
+          display:"flex",alignItems:"center",justifyContent:"center",gap:10,
+          boxShadow:`0 6px 20px rgba(29,110,245,.35)`,letterSpacing:"0.04em",
+        }}>
+          <span style={{display:"flex"}}>{Ico.wheel}</span> NUOVA GUIDA
+        </button>
+      </div>
+
       {/* Search */}
       <div style={{margin:"0 16px 14px",position:"relative"}}>
         <span style={{position:"absolute",left:14,top:"50%",transform:"translateY(-50%)",color:T.sec,display:"flex"}}>{Ico.search}</span>
@@ -814,17 +826,6 @@ const GuidesList = ({students, guides, onNewGuide, onEditGuide}) => {
         })}
       </div>
 
-      {/* Add */}
-      <div style={{margin:"14px 16px 0"}}>
-        <button onClick={()=>onNewGuide(null)} style={{
-          width:"100%",padding:16,borderRadius:14,background:T.blue,
-          border:"none",color:"#fff",fontSize:14,fontWeight:800,cursor:"pointer",
-          display:"flex",alignItems:"center",justifyContent:"center",gap:10,
-          boxShadow:`0 6px 20px rgba(29,110,245,.35)`,letterSpacing:"0.04em",
-        }}>
-          <span style={{display:"flex"}}>{Ico.wheel}</span> NUOVA GUIDA
-        </button>
-      </div>
     </div>
   );
 };
