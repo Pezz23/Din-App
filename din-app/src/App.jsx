@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.23";
+const APP_VERSION = "1.02.24";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -403,18 +403,21 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
         const yy = now.getFullYear();
         const tariffa   = parseFloat(instructor?.tariffa_oraria)||0;
         const obiettivo = parseFloat(instructor?.obiettivo_annuale)||0;
-        const storageKey = `din_reset_${instructor?.id}`;
-        const lastResetStr = localStorage.getItem(storageKey);
-        const resetDay = lastResetStr ? new Date(lastResetStr) : null;
+        // last_reset da Supabase — normalizzato a mezzanotte per confronto solo-data
+        const lastResetRaw = instructor?.last_reset ? new Date(instructor.last_reset) : null;
+        const resetDay = lastResetRaw
+          ? new Date(lastResetRaw.getFullYear(), lastResetRaw.getMonth(), lastResetRaw.getDate())
+          : null;
 
-        // ORE COMP. e GUAD. PERIODO: filtrano per last_reset
+        // ORE COMP. e GUAD. PERIODO: solo guide completate dopo l'ultimo reset
         const guidePeriodoComp = guides.filter(g=>{
           if((g.status||"completata")!=="completata") return false;
           if(!resetDay) return true;
-          return new Date(g.data+"T00:00:00") >= resetDay;
+          const gd = new Date(g.data+"T00:00:00");
+          return gd >= resetDay;
         });
 
-        // ORE PROG.: ignora last_reset, mostra sempre tutte le guide in programma
+        // ORE PROG.: ignora last_reset, sempre tutte le guide in programma
         const guidePeriodoProg = guides.filter(g=> g.status==="in_programma");
 
         const oreComp   = guidePeriodoComp.length;
@@ -433,13 +436,14 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
 
         const fmtEuro = (n) => n.toLocaleString("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:0});
 
-        const handleReset = () => {
+        const handleReset = async () => {
           if(!window.confirm("Avviare un nuovo periodo? Ore completate e guadagno del periodo verranno azzerati. I dati storici rimangono intatti.")) return;
-          const today = new Date();
-          today.setHours(0,0,0,0);
-          localStorage.setItem(storageKey, today.toISOString());
-          // forza re-render aggiornando instructor con una copia
-          if(onUpdateInstructor) onUpdateInstructor({...instructor, _reset: today.toISOString()});
+          const {data, error} = await supabase.from("instructors")
+            .update({last_reset: new Date().toISOString()})
+            .eq("id", instructor.id)
+            .select().single();
+          if(error || !data) { alert("Errore nel reset — riprova."); return; }
+          if(onUpdateInstructor) onUpdateInstructor(data);
         };
 
         const resetLabel = resetDay
