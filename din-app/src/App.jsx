@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.24";
+const APP_VERSION = "1.02.25";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -363,6 +363,8 @@ const DonutChart = ({ data }) => {
 
 /* ─── DASHBOARD ──────────────────────────────────────────────────────────────── */
 const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instructor,onUpdateInstructor}) => {
+  const [, forceRender] = useState(0);
+
   const total    = students.length;
   const conclusi = exams.filter(e=>e.esito==="Promosso"||e.esito==="Bocciato");
   const prom     = exams.filter(e=>e.esito==="Promosso").length;
@@ -371,18 +373,61 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
   const examTot  = exams.filter(e=>e.esito!=="In programma").length;
   const pct      = conclusi.length>0 ? Math.round(prom/conclusi.length*100) : 0;
 
-  const lastExams = [...exams].sort((a,b)=>b.id-a.id).slice(0,4);
+  const now       = new Date();
+  const yy        = now.getFullYear();
+  const tariffa   = parseFloat(instructor?.tariffa_oraria)||0;
+  const obiettivo = parseFloat(instructor?.obiettivo_annuale)||0;
 
-  const BigStat = ({label,value,color,sub}) => (
-    <div style={{
-      flex:1,background:T.card,borderRadius:16,
-      border:`1px solid ${T.border}`,
-      borderLeft:`4px solid ${color||T.border}`,
-      padding:"16px 16px",minWidth:0,
-    }}>
+  const lastResetRaw = instructor?.last_reset ? new Date(instructor.last_reset) : null;
+  const resetDay = lastResetRaw
+    ? new Date(lastResetRaw.getFullYear(), lastResetRaw.getMonth(), lastResetRaw.getDate())
+    : null;
+
+  const guidePeriodoComp = guides.filter(g=>{
+    if((g.status||"completata")!=="completata") return false;
+    if(!resetDay) return true;
+    return new Date(g.data+"T00:00:00") >= resetDay;
+  });
+  const guidePeriodoProg = guides.filter(g=> g.status==="in_programma");
+
+  const oreComp   = guidePeriodoComp.length;
+  const oreProg   = guidePeriodoProg.length;
+  const oreTotali = oreComp + oreProg;
+
+  const guideAnnoComp = guides.filter(g=>{
+    if((g.status||"completata")!=="completata") return false;
+    return new Date(g.data).getFullYear()===yy;
+  }).length;
+
+  const guadPeriodo = oreComp   * tariffa;
+  const guadPrev    = oreTotali * tariffa;
+  const guadAnno    = guideAnnoComp * tariffa;
+  const pctObj      = obiettivo>0 ? Math.min(guadAnno/obiettivo, 1) : 0;
+  const fmtEuro     = (n) => n.toLocaleString("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:0});
+  const resetLabel  = resetDay
+    ? `dal ${resetDay.toLocaleDateString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric"})}`
+    : "da sempre";
+
+  const handleReset = async () => {
+    if(!window.confirm("Avviare un nuovo periodo? Ore completate e guadagno del periodo verranno azzerati. I dati storici rimangono intatti.")) return;
+    const {data, error} = await supabase
+      .from("instructors")
+      .update({last_reset: new Date().toISOString()})
+      .eq("id", instructor.id)
+      .select().single();
+    if(error || !data){ alert("Errore nel reset — riprova."); return; }
+    if(onUpdateInstructor) onUpdateInstructor(data);
+    forceRender(k=>k+1);
+  };
+
+  const R2=18, SW2=4, CX2=24, CY2=24;
+  const circ2 = 2*Math.PI*R2;
+  const dash2 = pctObj*circ2;
+
+  const BigStat = ({label,value,color}) => (
+    <div style={{flex:1,background:T.card,borderRadius:16,border:`1px solid ${T.border}`,borderLeft:`4px solid ${color||T.border}`,padding:"16px",minWidth:0}}>
       <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.06em",textTransform:"uppercase",marginBottom:8}}>{label}</div>
-      <div style={{fontSize:32,fontWeight:900,color:color||T.pri,fontFamily:"'Barlow Condensed',sans-serif",letterSpacing:"-0.01em",lineHeight:1}}>{value}</div>
-      {sub&&<div style={{fontSize:11,color:T.sec,marginTop:4}}>{sub}</div>}
+      <div style={{fontSize:32,fontWeight:900,color:color||T.pri,fontFamily:"'Barlow Condensed',sans-serif",lineHeight:1}}>{value}</div>
     </div>
   );
 
@@ -390,158 +435,63 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
     <div style={{padding:"0 0 100px",animation:"fadeUp .35s ease"}}>
       <ScreenTitle>Dashboard</ScreenTitle>
 
-      {/* Greeting */}
-      <div style={{margin:"0 16px 18px",background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"18px 18px"}}>
+      <div style={{margin:"0 16px 18px",background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"18px"}}>
         <div style={{fontSize:20,fontWeight:800,color:T.pri}}>Ciao {instructor?.nome||""}!</div>
         <div style={{fontSize:13,color:T.sec,marginTop:3}}>Ecco il riepilogo della tua attività.</div>
       </div>
 
-      {/* Card Attività Economica — SOPRA le statistiche esami */}
-      {(() => {
-        const now = new Date();
-        const mm = now.getMonth();
-        const yy = now.getFullYear();
-        const tariffa   = parseFloat(instructor?.tariffa_oraria)||0;
-        const obiettivo = parseFloat(instructor?.obiettivo_annuale)||0;
-        // last_reset da Supabase — normalizzato a mezzanotte per confronto solo-data
-        const lastResetRaw = instructor?.last_reset ? new Date(instructor.last_reset) : null;
-        const resetDay = lastResetRaw
-          ? new Date(lastResetRaw.getFullYear(), lastResetRaw.getMonth(), lastResetRaw.getDate())
-          : null;
-
-        // ORE COMP. e GUAD. PERIODO: solo guide completate dopo l'ultimo reset
-        const guidePeriodoComp = guides.filter(g=>{
-          if((g.status||"completata")!=="completata") return false;
-          if(!resetDay) return true;
-          const gd = new Date(g.data+"T00:00:00");
-          return gd >= resetDay;
-        });
-
-        // ORE PROG.: ignora last_reset, sempre tutte le guide in programma
-        const guidePeriodoProg = guides.filter(g=> g.status==="in_programma");
-
-        const oreComp   = guidePeriodoComp.length;
-        const oreProg   = guidePeriodoProg.length;
-        const oreTotali = oreComp + oreProg;
-
-        const guideAnnoComp = guides.filter(g=>{
-          if((g.status||"completata")!=="completata") return false;
-          return new Date(g.data).getFullYear()===yy;
-        }).length;
-
-        const guadPeriodo = oreComp   * tariffa;
-        const guadPrev    = oreTotali * tariffa;
-        const guadAnno    = guideAnnoComp * tariffa;
-        const pctObj      = obiettivo>0 ? Math.min(guadAnno/obiettivo, 1) : 0;
-
-        const fmtEuro = (n) => n.toLocaleString("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:0});
-
-        const handleReset = async () => {
-          if(!window.confirm("Avviare un nuovo periodo? Ore completate e guadagno del periodo verranno azzerati. I dati storici rimangono intatti.")) return;
-          const {data, error} = await supabase.from("instructors")
-            .update({last_reset: new Date().toISOString()})
-            .eq("id", instructor.id)
-            .select().single();
-          if(error || !data) { alert("Errore nel reset — riprova."); return; }
-          if(onUpdateInstructor) onUpdateInstructor(data);
-        };
-
-        const resetLabel = resetDay
-          ? `dal ${resetDay.toLocaleDateString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric"})}`
-          : "da sempre";
-
-        return (
-          <div style={{
-            margin:"0 16px 16px",
-            background:T.card,
-            borderRadius:18,
-            border:`1px solid ${T.blue}50`,
-            padding:"14px 14px 16px",
-            boxShadow:`0 0 18px rgba(29,110,245,.15), inset 0 0 0 1px rgba(29,110,245,.08)`,
-          }}>
-            {/* Header */}
-            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
-              <div style={{display:"flex",alignItems:"center",gap:8}}>
-                <div style={{width:26,height:26,borderRadius:7,background:`${T.blue}25`,display:"flex",alignItems:"center",justifyContent:"center",color:T.blue,fontSize:13,fontWeight:900}}>€</div>
-                <div>
-                  <div style={{fontSize:11,fontWeight:800,color:T.blue,letterSpacing:"0.1em"}}>ATTIVITÀ ECONOMICA</div>
-                  <div style={{fontSize:9,color:T.sec,marginTop:1}}>{resetLabel}</div>
-                </div>
-              </div>
-              <button onClick={handleReset} style={{
-                background:`${T.orange}15`,border:`1px solid ${T.orange}40`,
-                borderRadius:8,padding:"5px 10px",cursor:"pointer",
-                color:T.orange,fontSize:9,fontWeight:800,letterSpacing:"0.06em",
-                whiteSpace:"nowrap",
-              }}>↺ NUOVO PERIODO</button>
-            </div>
-
-            {/* Riga: 3 celle — ORE COMP / ORE PROG / GUAD. PERIODO */}
-            <div style={{display:"flex",gap:8,marginBottom:12}}>
-              {[
-                {label:"ORE COMP.", val:`${oreComp}h`, color:T.blue},
-                {label:"ORE PROG.", val:`${oreProg}h`, color:T.orange, sub: oreProg>0?`prev. ${fmtEuro(guadPrev)}`:null},
-                {label:"GUAD. PERIODO", val:fmtEuro(guadPeriodo), color:T.green},
-              ].map((item,i)=>(
-                <div key={i} style={{flex:1,background:T.card2,borderRadius:10,padding:"9px 8px",textAlign:"center"}}>
-                  <div style={{fontSize:9,color:T.sec,fontWeight:700,letterSpacing:"0.05em",marginBottom:3,whiteSpace:"nowrap"}}>{item.label}</div>
-                  <div style={{fontSize:15,fontWeight:900,color:item.color,lineHeight:1.1}}>{item.val}</div>
-                  {item.sub && <div style={{fontSize:8,color:T.sec,marginTop:2}}>{item.sub}</div>}
-                </div>
-              ))}
-            </div>
-
-            {/* Obiettivo annuale — altezza ridotta, allineata alle celle */}
-            <div style={{background:T.card2,borderRadius:10,padding:"9px 14px",display:"flex",alignItems:"center",gap:12,
-              border:`1px solid ${T.blue}50`,
-              boxShadow:`0 0 12px rgba(29,110,245,.15), inset 0 0 0 1px rgba(29,110,245,.06)`,
-            }}>
-              {/* Donut compatto */}
-              {(() => {
-                const R2=18, SW2=4, CX2=24, CY2=24;
-                const circ2 = 2*Math.PI*R2;
-                const dash2 = pctObj*circ2;
-                return (
-                  <svg width="48" height="48" viewBox="0 0 48 48" style={{flexShrink:0}}>
-                    <circle cx={CX2} cy={CY2} r={R2} fill="none" stroke={T.border} strokeWidth={SW2}/>
-                    <circle cx={CX2} cy={CY2} r={R2} fill="none"
-                      stroke="url(#dinGrad2)" strokeWidth={SW2}
-                      strokeLinecap="round"
-                      strokeDasharray={`${dash2} ${circ2}`}
-                      transform={`rotate(-90 ${CX2} ${CY2})`}/>
-                    <defs>
-                      <linearGradient id="dinGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor={T.blue}/>
-                        <stop offset="100%" stopColor="#00C6FF"/>
-                      </linearGradient>
-                    </defs>
-                    <text x={CX2} y={CY2+4} textAnchor="middle"
-                      fill={pctObj>=1?T.green:T.blue} fontSize="8" fontWeight="900"
-                      fontFamily="Barlow Condensed, sans-serif">
-                      {obiettivo>0?`${Math.round(pctObj*100)}%`:"—"}
-                    </text>
-                  </svg>
-                );
-              })()}
-              {/* Testo */}
-              <div style={{flex:1,minWidth:0}}>
-                <div style={{fontSize:9,color:T.sec,fontWeight:700,letterSpacing:"0.06em",textTransform:"uppercase",marginBottom:2}}>Obiettivo Annuale</div>
-                <div style={{display:"flex",alignItems:"baseline",gap:6,flexWrap:"wrap"}}>
-                  <span style={{fontSize:13,fontWeight:900,color:pctObj>=1?T.green:T.pri}}>{fmtEuro(guadAnno)}</span>
-                  <span style={{fontSize:9,color:T.sec}}>su {obiettivo>0?fmtEuro(obiettivo):"non impostato"}</span>
-                </div>
-                {obiettivo>0 && (
-                  <div style={{fontSize:9,color:T.sec,marginTop:2}}>
-                    Mancano <span style={{color:T.orange,fontWeight:700}}>{fmtEuro(Math.max(obiettivo-guadAnno,0))}</span>
-                  </div>
-                )}
-              </div>
+      {/* Card Attività Economica */}
+      <div style={{margin:"0 16px 16px",background:T.card,borderRadius:18,border:`1px solid ${T.blue}50`,padding:"14px 14px 16px",boxShadow:`0 0 18px rgba(29,110,245,.15)`}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <div style={{width:26,height:26,borderRadius:7,background:`${T.blue}25`,display:"flex",alignItems:"center",justifyContent:"center",color:T.blue,fontSize:13,fontWeight:900}}>€</div>
+            <div>
+              <div style={{fontSize:11,fontWeight:800,color:T.blue,letterSpacing:"0.1em"}}>ATTIVITÀ ECONOMICA</div>
+              <div style={{fontSize:9,color:T.sec,marginTop:1}}>{resetLabel}</div>
             </div>
           </div>
-        );
-      })()}
+          <button onClick={handleReset} style={{background:`${T.orange}15`,border:`1px solid ${T.orange}40`,borderRadius:8,padding:"5px 10px",cursor:"pointer",color:T.orange,fontSize:9,fontWeight:800,letterSpacing:"0.06em",whiteSpace:"nowrap"}}>↺ NUOVO PERIODO</button>
+        </div>
 
-      {/* Stats esami — SOTTO la card economica */}
+        <div style={{display:"flex",gap:8,marginBottom:12}}>
+          {[
+            {label:"ORE COMP.", val:`${oreComp}h`, color:T.blue},
+            {label:"ORE PROG.", val:`${oreProg}h`, color:T.orange, sub: oreProg>0?`prev. ${fmtEuro(guadPrev)}`:null},
+            {label:"GUAD. PERIODO", val:fmtEuro(guadPeriodo), color:T.green},
+          ].map((item,i)=>(
+            <div key={i} style={{flex:1,background:T.card2,borderRadius:10,padding:"9px 8px",textAlign:"center"}}>
+              <div style={{fontSize:9,color:T.sec,fontWeight:700,letterSpacing:"0.05em",marginBottom:3,whiteSpace:"nowrap"}}>{item.label}</div>
+              <div style={{fontSize:15,fontWeight:900,color:item.color,lineHeight:1.1}}>{item.val}</div>
+              {item.sub && <div style={{fontSize:8,color:T.sec,marginTop:2}}>{item.sub}</div>}
+            </div>
+          ))}
+        </div>
+
+        <div style={{background:T.card2,borderRadius:10,padding:"9px 14px",display:"flex",alignItems:"center",gap:12,border:`1px solid ${T.blue}50`}}>
+          <svg width="48" height="48" viewBox="0 0 48 48" style={{flexShrink:0}}>
+            <circle cx={CX2} cy={CY2} r={R2} fill="none" stroke={T.border} strokeWidth={SW2}/>
+            <circle cx={CX2} cy={CY2} r={R2} fill="none" stroke="url(#dinGrad2)" strokeWidth={SW2} strokeLinecap="round" strokeDasharray={`${dash2} ${circ2}`} transform={`rotate(-90 ${CX2} ${CY2})`}/>
+            <defs>
+              <linearGradient id="dinGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor={T.blue}/><stop offset="100%" stopColor="#00C6FF"/>
+              </linearGradient>
+            </defs>
+            <text x={CX2} y={CY2+4} textAnchor="middle" fill={pctObj>=1?T.green:T.blue} fontSize="8" fontWeight="900" fontFamily="Barlow Condensed, sans-serif">
+              {obiettivo>0?`${Math.round(pctObj*100)}%`:"—"}
+            </text>
+          </svg>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{fontSize:9,color:T.sec,fontWeight:700,letterSpacing:"0.06em",textTransform:"uppercase",marginBottom:2}}>Obiettivo Annuale</div>
+            <div style={{display:"flex",alignItems:"baseline",gap:6,flexWrap:"wrap"}}>
+              <span style={{fontSize:13,fontWeight:900,color:pctObj>=1?T.green:T.pri}}>{fmtEuro(guadAnno)}</span>
+              <span style={{fontSize:9,color:T.sec}}>su {obiettivo>0?fmtEuro(obiettivo):"non impostato"}</span>
+            </div>
+            {obiettivo>0&&<div style={{fontSize:9,color:T.sec,marginTop:2}}>Mancano <span style={{color:T.orange,fontWeight:700}}>{fmtEuro(Math.max(obiettivo-guadAnno,0))}</span></div>}
+          </div>
+        </div>
+      </div>
+
+      {/* Stats esami */}
       <div style={{display:"flex",gap:10,margin:"0 16px 10px"}}>
         <BigStat label="Allievi Totali" value={total.toLocaleString("it")}/>
         <BigStat label="Promossi" value={prom.toLocaleString("it")} color={T.green}/>
@@ -555,214 +505,11 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
 
       {/* CTA */}
       <div style={{margin:"0 16px 0",display:"flex",flexDirection:"column",gap:10}}>
-        <button onClick={onNewGuide} style={{
-          width:"100%",padding:17,borderRadius:14,
-          background:T.blue,border:"none",
-          color:"#fff",fontSize:15,fontWeight:800,cursor:"pointer",
-          display:"flex",alignItems:"center",justifyContent:"center",gap:10,
-          boxShadow:`0 8px 28px rgba(29,110,245,.4)`,letterSpacing:"0.04em",
-        }}>
+        <button onClick={onNewGuide} style={{width:"100%",padding:17,borderRadius:14,background:T.blue,border:"none",color:"#fff",fontSize:15,fontWeight:800,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,boxShadow:`0 8px 28px rgba(29,110,245,.4)`,letterSpacing:"0.04em"}}>
           <span style={{display:"flex"}}>{Ico.wheel}</span> NUOVA GUIDA
         </button>
-        <button onClick={onNewStudent} style={{
-          width:"100%",padding:15,borderRadius:14,
-          background:"transparent",border:`1px solid ${T.blue}`,
-          color:T.blueL,fontSize:14,fontWeight:800,cursor:"pointer",
-          display:"flex",alignItems:"center",justifyContent:"center",gap:10,
-          letterSpacing:"0.04em",
-        }}>
+        <button onClick={onNewStudent} style={{width:"100%",padding:15,borderRadius:14,background:"transparent",border:`1px solid ${T.blue}`,color:T.blueL,fontSize:14,fontWeight:800,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,letterSpacing:"0.04em"}}>
           <span style={{display:"flex"}}>{Ico.plus}</span> NUOVO ALLIEVO
-        </button>
-      </div>
-    </div>
-  );
-};
-
-/* ─── NEW STUDENT (schermata intera) ────────────────────────────────────────── */
-const NewStudent = ({onSave, onBack, editStudent, onDelete}) => {
-  const isEdit = !!editStudent;
-  const [form, setForm] = useState(
-    editStudent || {nome:"",cognome:"",dob:"",tel:"",patente:"B (Auto)",stato:"In corso",note:""}
-  );
-
-  const save = () => {
-    if(!form.nome||!form.cognome||!form.dob) return;
-    onSave(isEdit ? {...form} : {...form, id:Date.now()});
-  };
-
-  return (
-    <div style={{animation:"fadeUp .35s ease"}}>
-      <div style={{
-        display:"flex",alignItems:"center",gap:8,
-        padding:"12px 16px",borderBottom:`1px solid ${T.border}`,
-      }}>
-        <button onClick={onBack} style={{background:"none",border:"none",color:T.blue,cursor:"pointer",display:"flex",alignItems:"center",gap:4,padding:0}}>
-          <span style={{display:"flex"}}>{Ico.chevL}</span>
-          <span style={{fontSize:13,fontWeight:700,letterSpacing:"0.04em"}}>INDIETRO</span>
-        </button>
-        <div style={{flex:1,textAlign:"center",fontSize:14,fontWeight:800,letterSpacing:"0.08em"}}>{isEdit?"MODIFICA ALLIEVO":"NUOVO ALLIEVO"}</div>
-        <div style={{width:70}}/>
-      </div>
-
-      <div style={{padding:"16px 16px 120px"}}>
-        <SectionCard icon={Ico.user} title="Dati Allievo">
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 12px"}}>
-            <Field label="Nome *"><TInput value={form.nome} onChange={e=>setForm({...form,nome:e.target.value})} placeholder="Es. Marco" error={!form.nome}/></Field>
-            <Field label="Cognome *"><TInput value={form.cognome} onChange={e=>setForm({...form,cognome:e.target.value})} placeholder="Es. Rossi" error={!form.cognome}/></Field>
-          </div>
-          <Field label="Telefono"><TInput type="tel" value={form.tel} onChange={e=>setForm({...form,tel:e.target.value})} placeholder="333 1234567"/></Field>
-          <Field label="Data di nascita *">
-            <input type="date" value={form.dob} onChange={e=>setForm({...form,dob:e.target.value})}
-              style={{width:"100%",background:T.card2,border:`1px solid ${!form.dob?"rgba(239,68,68,.5)":T.border}`,borderRadius:12,padding:"14px 16px",color:T.pri,fontSize:16,outline:"none",appearance:"none",WebkitAppearance:"none"}}
-              onFocus={e=>e.target.style.borderColor=T.blue}
-              onBlur={e=>e.target.style.borderColor=form.dob?T.border:"rgba(239,68,68,.5)"}
-            />
-          </Field>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 12px"}}>
-            <Field label="Patente"><TSelect value={form.patente} onChange={e=>setForm({...form,patente:e.target.value})} options={PATENTI}/></Field>
-            <Field label="Stato"><TSelect value={form.stato} onChange={e=>setForm({...form,stato:e.target.value})} options={STATI}/></Field>
-          </div>
-          <Field label="Note (facoltative)">
-            <TTextarea value={form.note} onChange={e=>setForm({...form,note:e.target.value})} rows={2} placeholder="Note sull'allievo..."/>
-          </Field>
-        </SectionCard>
-
-        <div style={{display:"flex",gap:10,marginTop:4}}>
-          <button onClick={onBack} style={{
-            flex:1,padding:16,borderRadius:14,cursor:"pointer",
-            background:"rgba(239,68,68,.12)",border:`1px solid rgba(239,68,68,.3)`,
-            color:T.red,fontSize:14,fontWeight:800,letterSpacing:"0.04em",
-          }}>
-            Annulla
-          </button>
-          <button onClick={save} style={{
-            flex:2,padding:16,borderRadius:14,cursor:"pointer",
-            background:T.blue,border:"none",color:"#fff",
-            fontSize:14,fontWeight:800,letterSpacing:"0.04em",
-            boxShadow:`0 6px 24px rgba(29,110,245,.4)`,
-          }}>
-            {isEdit?"Salva Modifiche":"Salva Allievo"}
-          </button>
-        </div>
-        {isEdit && onDelete && (
-          <button onClick={()=>onDelete(form)} style={{
-            width:"100%",marginTop:10,padding:14,borderRadius:14,cursor:"pointer",
-            background:"rgba(239,68,68,.1)",border:"1px solid rgba(239,68,68,.3)",
-            color:T.red,fontSize:14,fontWeight:800,letterSpacing:"0.04em",
-          }}>🗑 Elimina allievo</button>
-        )}
-      </div>
-    </div>
-  );
-};
-
-/* ─── STUDENT DETAIL (Diario Guida) ─────────────────────────────────────────── */
-const StudentDetail = ({student, guides, exams, onBack, onNewGuide, onEdit}) => {
-  const myGuides = guides.filter(g=>g.sid===student.id).sort((a,b)=>b.num-a.num);
-  const myExams  = exams.filter(e=>e.sid===student.id);
-
-  return (
-    <div style={{animation:"fadeUp .35s ease"}}>
-      <div style={{display:"flex",alignItems:"center",gap:8,padding:"12px 16px",borderBottom:`1px solid ${T.border}`}}>
-        <button onClick={onBack} style={{background:"none",border:"none",color:T.blue,cursor:"pointer",display:"flex",alignItems:"center",gap:4,padding:0}}>
-          <span style={{display:"flex"}}>{Ico.chevL}</span>
-          <span style={{fontSize:13,fontWeight:700,letterSpacing:"0.04em"}}>ALLIEVI</span>
-        </button>
-        <div style={{flex:1,textAlign:"center",fontSize:14,fontWeight:800,letterSpacing:"0.06em"}}>SCHEDA ALLIEVO</div>
-        <button onClick={()=>onEdit(student)} style={{background:"none",border:"none",color:T.blue,cursor:"pointer",display:"flex",alignItems:"center",gap:4,padding:0,width:60,justifyContent:"flex-end"}}>
-          <span style={{display:"flex"}}>{Ico.edit}</span>
-          <span style={{fontSize:13,fontWeight:700,letterSpacing:"0.04em"}}>MODIFICA</span>
-        </button>
-      </div>
-
-      <div style={{padding:"16px 16px 120px"}}>
-        {/* Header allievo */}
-        <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"18px 16px",marginBottom:16,display:"flex",alignItems:"center",gap:14}}>
-          <Avatar nome={student.nome} cognome={student.cognome} id={student.id} size={56}/>
-          <div style={{flex:1}}>
-            <div style={{fontSize:18,fontWeight:800}}>{student.nome} {student.cognome}</div>
-            <div style={{fontSize:12,color:T.sec,marginTop:3}}>{fmtDate(student.dob)} · Pat. {student.patente}</div>
-            <div style={{marginTop:6}}><StatoBadge stato={student.stato}/></div>
-          </div>
-        </div>
-
-        {/* Riepilogo */}
-        <div style={{display:"flex",gap:10,marginBottom:16}}>
-          <div style={{flex:1,background:T.card,borderRadius:12,border:`1px solid ${T.border}`,padding:"14px",textAlign:"center"}}>
-            <div style={{fontSize:26,fontWeight:900,color:T.blue,fontFamily:"'Barlow Condensed'"}}>{myGuides.length}</div>
-            <div style={{fontSize:11,color:T.sec,marginTop:2}}>Guide svolte</div>
-          </div>
-          <div style={{flex:1,background:T.card,borderRadius:12,border:`1px solid ${T.border}`,padding:"14px",textAlign:"center"}}>
-            <div style={{fontSize:26,fontWeight:900,color:T.orange,fontFamily:"'Barlow Condensed'"}}>{myExams.length}</div>
-            <div style={{fontSize:11,color:T.sec,marginTop:2}}>Esami</div>
-          </div>
-        </div>
-
-        {/* Diario guide */}
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
-          <span style={{fontSize:12,fontWeight:700,color:T.sec,letterSpacing:"0.06em",textTransform:"uppercase"}}>Diario Guide</span>
-        </div>
-
-        {myGuides.length===0 ? (
-          <div style={{background:T.card,borderRadius:14,border:`1px solid ${T.border}`,padding:32,textAlign:"center",color:T.sec,fontSize:13}}>
-            Nessuna guida registrata
-          </div>
-        ) : (
-          <div style={{display:"flex",flexDirection:"column",gap:10}}>
-            {myGuides.map(g=>{
-              const done = CHECKLIST.filter(v=>g.checks[v]);
-              return (
-                <div key={g.id} style={{background:T.card,borderRadius:14,border:`1px solid ${T.border}`,padding:"14px 16px"}}>
-                  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
-                    <div style={{display:"flex",alignItems:"center",gap:8}}>
-                      <div style={{width:30,height:30,borderRadius:8,background:`${T.blue}25`,display:"flex",alignItems:"center",justifyContent:"center",color:T.blueL,fontWeight:800,fontSize:13}}>{g.num}</div>
-                      <div>
-                        <div style={{fontSize:13,fontWeight:700}}>Guida n° {g.num}</div>
-                        <div style={{fontSize:11,color:T.sec}}>{fmtDate(g.data)} · {g.ora} · {g.luogo}</div>
-                      </div>
-                    </div>
-                    <span style={{
-                      fontSize:10,fontWeight:700,padding:"3px 8px",borderRadius:8,
-                      background:(g.status||"completata")==="completata"?`${T.green}20`:`${T.orange}20`,
-                      color:(g.status||"completata")==="completata"?T.green:T.orange,
-                      border:`1px solid ${(g.status||"completata")==="completata"?T.green+"30":T.orange+"30"}`,
-                    }}>
-                      {(g.status||"completata")==="completata"?"✓ Completata":"📅 In programma"}
-                    </span>
-                  </div>
-                  {/* manovre */}
-                  <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
-                    {CHECKLIST.map(v=>{
-                      const on = !!g.checks[v];
-                      return (
-                        <span key={v} style={{
-                          fontSize:11,fontWeight:600,padding:"4px 9px",borderRadius:8,
-                          background:on?"rgba(16,185,129,.15)":T.card2,
-                          color:on?T.green:T.sec,
-                          border:`1px solid ${on?T.green+"30":T.border}`,
-                        }}>{on?"✓ ":""}{v}</span>
-                      );
-                    })}
-                  </div>
-                  {g.nota && (
-                    <div style={{marginTop:10,fontSize:12,color:T.mid,fontStyle:"italic",borderLeft:`2px solid ${T.blue}`,paddingLeft:10}}>
-                      "{g.nota}"
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* CTA nuova guida */}
-        <button onClick={()=>onNewGuide(student.id)} style={{
-          width:"100%",marginTop:16,padding:16,borderRadius:14,background:T.blue,
-          border:"none",color:"#fff",fontSize:14,fontWeight:800,cursor:"pointer",
-          display:"flex",alignItems:"center",justifyContent:"center",gap:10,
-          boxShadow:`0 6px 20px rgba(29,110,245,.35)`,letterSpacing:"0.04em",
-        }}>
-          <span style={{display:"flex"}}>{Ico.wheel}</span> NUOVA GUIDA
         </button>
       </div>
     </div>
