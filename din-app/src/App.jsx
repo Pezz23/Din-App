@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.26";
+const APP_VERSION = "1.02.27";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -536,6 +536,140 @@ const StudentsList = ({students, setStudents, onNewStudent, onOpenStudent}) => {
             {i<filtered.length-1&&<Divider/>}
           </div>
         ))}
+      </div>
+    </div>
+  );
+};
+
+/* ─── STUDENT DETAIL ─────────────────────────────────────────────────────────── */
+const StudentDetail = ({student, guides, exams, onBack, onNewGuide, onEdit}) => {
+  const myGuides = guides.filter(g=>g.sid===student.id).sort((a,b)=>b.num-a.num);
+  const myExams  = exams.filter(e=>e.sid===student.id);
+  const statoCfg = {
+    "Promosso":  {c:T.green},
+    "Bocciato":  {c:T.red},
+    "Interrotto":{c:T.blue},
+    "In corso":  {c:T.orange},
+    "Prenotato": {c:T.orange},
+    "In programma":{c:T.orange},
+  };
+
+  return (
+    <div style={{animation:"fadeUp .35s ease"}}>
+      {/* Header */}
+      <div style={{display:"flex",alignItems:"center",gap:8,padding:"12px 16px",borderBottom:`1px solid ${T.border}`}}>
+        <button onClick={onBack} style={{background:"none",border:"none",color:T.blue,cursor:"pointer",display:"flex",alignItems:"center",gap:4,padding:0}}>
+          <span style={{display:"flex"}}>{Ico.chevL}</span>
+          <span style={{fontSize:13,fontWeight:700,letterSpacing:"0.04em"}}>INDIETRO</span>
+        </button>
+        <div style={{flex:1,textAlign:"center",fontSize:14,fontWeight:800,letterSpacing:"0.08em"}}>SCHEDA ALLIEVO</div>
+        <button onClick={()=>onEdit(student)} style={{background:"none",border:`1px solid ${T.border}`,borderRadius:8,padding:"6px 10px",cursor:"pointer",color:T.sec,fontSize:12,fontWeight:700}}>
+          Modifica
+        </button>
+      </div>
+
+      <div style={{padding:"0 0 100px"}}>
+        {/* Hero */}
+        <div style={{background:`linear-gradient(180deg,rgba(29,110,245,.15) 0%,${T.bg} 100%)`,padding:"24px 20px 20px",display:"flex",alignItems:"center",gap:16,borderBottom:`1px solid ${T.border}`}}>
+          <Avatar nome={student.nome} cognome={student.cognome} id={student.id} size={64}/>
+          <div>
+            <div style={{fontSize:20,fontWeight:800,color:T.pri}}>{student.nome} {student.cognome}</div>
+            <div style={{fontSize:13,color:T.sec,marginTop:3}}>{fmtDate(student.dob)} · {student.patente}</div>
+            {student.tel && <div style={{fontSize:13,color:T.sec,marginTop:2}}>📞 {student.tel}</div>}
+            <div style={{marginTop:8}}><StatoBadge stato={student.stato}/></div>
+          </div>
+        </div>
+
+        {/* Stats */}
+        <div style={{display:"flex",gap:0,borderBottom:`1px solid ${T.border}`}}>
+          {[
+            {label:"Guide",val:myGuides.length,color:T.blue},
+            {label:"Esami",val:myExams.length},
+            {label:"Promossi",val:myExams.filter(e=>e.esito==="Promosso").length,color:T.green},
+          ].map((s,i)=>(
+            <div key={i} style={{flex:1,padding:"14px 0",textAlign:"center",borderRight:i<2?`1px solid ${T.border}`:"none"}}>
+              <div style={{fontSize:22,fontWeight:900,color:s.color||T.pri}}>{s.val}</div>
+              <div style={{fontSize:11,color:T.sec,marginTop:2}}>{s.label}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Note */}
+        {student.note && (
+          <div style={{margin:"16px 16px 0",background:T.card,borderRadius:14,border:`1px solid ${T.border}`,padding:"14px 16px"}}>
+            <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.06em",marginBottom:6}}>NOTE</div>
+            <div style={{fontSize:14,color:T.mid,lineHeight:1.5}}>{student.note}</div>
+          </div>
+        )}
+
+        {/* Diario guide */}
+        <div style={{margin:"16px 16px 0"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+            <div style={{fontSize:12,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase"}}>Diario Guide</div>
+            <button onClick={()=>onNewGuide(student.id)} style={{background:`${T.blue}20`,border:`1px solid ${T.blue}40`,borderRadius:8,padding:"6px 10px",cursor:"pointer",color:T.blueL,fontSize:11,fontWeight:700}}>
+              + Nuova
+            </button>
+          </div>
+          <div style={{background:T.card,borderRadius:14,border:`1px solid ${T.border}`,overflow:"hidden"}}>
+            {myGuides.length===0 ? (
+              <div style={{padding:24,textAlign:"center",color:T.sec,fontSize:13}}>Nessuna guida registrata</div>
+            ) : myGuides.map((g,i)=>{
+              const done = CHECKLIST.filter(v=>g.checks&&g.checks[v]);
+              const isProg = (g.status||"completata")==="in_programma";
+              return (
+                <div key={g.id}>
+                  <div style={{padding:"14px 16px"}}>
+                    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
+                      <div style={{display:"flex",alignItems:"center",gap:8}}>
+                        <div style={{width:30,height:30,borderRadius:8,background:`${T.blue}25`,display:"flex",alignItems:"center",justifyContent:"center",color:T.blueL,fontWeight:800,fontSize:13}}>{g.num}</div>
+                        <div>
+                          <div style={{fontSize:13,fontWeight:700}}>Guida n° {g.num}</div>
+                          <div style={{fontSize:11,color:T.sec}}>{fmtDate(g.data)} · {g.ora} · {g.luogo}</div>
+                        </div>
+                      </div>
+                      <span style={{fontSize:10,fontWeight:700,padding:"3px 8px",borderRadius:8,background:isProg?`${T.orange}20`:`${T.green}20`,color:isProg?T.orange:T.green,border:`1px solid ${isProg?T.orange+"30":T.green+"30"}`}}>
+                        {isProg?"📅 Prog.":"✅ Svolta"}
+                      </span>
+                    </div>
+                    {done.length>0 && (
+                      <div style={{display:"flex",flexWrap:"wrap",gap:4}}>
+                        {done.map(v=>(
+                          <span key={v} style={{fontSize:10,background:`${T.blue}15`,color:T.blueL,borderRadius:6,padding:"2px 6px"}}>{v}</span>
+                        ))}
+                      </div>
+                    )}
+                    {g.nota && <div style={{fontSize:11,color:T.sec,marginTop:6,fontStyle:"italic"}}>"{g.nota}"</div>}
+                  </div>
+                  {i<myGuides.length-1&&<Divider/>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Storico esami */}
+        <div style={{margin:"16px 16px 0"}}>
+          <div style={{fontSize:12,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:10}}>Storico Esami</div>
+          <div style={{background:T.card,borderRadius:14,border:`1px solid ${T.border}`,overflow:"hidden"}}>
+            {myExams.length===0 ? (
+              <div style={{padding:24,textAlign:"center",color:T.sec,fontSize:13}}>Nessun esame registrato</div>
+            ) : myExams.map((e,i)=>{
+              const cfg = statoCfg[e.esito]||{c:T.sec};
+              return (
+                <div key={e.id}>
+                  <div style={{padding:"13px 16px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+                    <div>
+                      <div style={{fontSize:13,fontWeight:700,color:T.pri}}>{fmtDate(e.data)} · {e.ora}</div>
+                      <div style={{fontSize:12,color:T.sec,marginTop:2}}>{e.sede}</div>
+                    </div>
+                    <span style={{fontSize:13,fontWeight:700,color:cfg.c}}>{e.esito}</span>
+                  </div>
+                  {i<myExams.length-1&&<Divider/>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -2919,6 +3053,8 @@ export default function App() {
     if(detailId){
       const st = students.find(s=>s.id===detailId);
       if(st) return <StudentDetail student={st} guides={guides} exams={exams} onBack={()=>setDetailId(null)} onNewGuide={openNewGuide} onEdit={setEditStudent}/>;
+      // allievo non trovato (dati non ancora caricati o eliminato) — torna alla lista
+      setDetailId(null);
     }
     switch(active){
       case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor}/>;
