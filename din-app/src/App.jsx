@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.27";
+const APP_VERSION = "1.02.28";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -536,6 +536,70 @@ const StudentsList = ({students, setStudents, onNewStudent, onOpenStudent}) => {
             {i<filtered.length-1&&<Divider/>}
           </div>
         ))}
+      </div>
+    </div>
+  );
+};
+
+/* ─── NEW STUDENT ─────────────────────────────────────────────────────────────── */
+const NewStudent = ({onSave, onBack, editStudent, onDelete}) => {
+  const isEdit = !!editStudent;
+  const [form, setForm] = useState(
+    editStudent || {nome:"",cognome:"",dob:"",tel:"",patente:"B (Auto)",stato:"In corso",note:""}
+  );
+
+  const save = () => {
+    if(!form.nome||!form.cognome||!form.dob) return;
+    onSave(isEdit ? {...form} : {...form, id:Date.now()});
+  };
+
+  return (
+    <div style={{animation:"fadeUp .35s ease"}}>
+      <div style={{display:"flex",alignItems:"center",gap:8,padding:"12px 16px",borderBottom:`1px solid ${T.border}`}}>
+        <button onClick={onBack} style={{background:"none",border:"none",color:T.blue,cursor:"pointer",display:"flex",alignItems:"center",gap:4,padding:0}}>
+          <span style={{display:"flex"}}>{Ico.chevL}</span>
+          <span style={{fontSize:13,fontWeight:700,letterSpacing:"0.04em"}}>INDIETRO</span>
+        </button>
+        <div style={{flex:1,textAlign:"center",fontSize:14,fontWeight:800,letterSpacing:"0.08em"}}>{isEdit?"MODIFICA ALLIEVO":"NUOVO ALLIEVO"}</div>
+        <div style={{width:70}}/>
+      </div>
+
+      <div style={{padding:"16px 16px 120px"}}>
+        <SectionCard icon={Ico.user} title="Dati Allievo">
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 12px"}}>
+            <Field label="Nome *"><TInput value={form.nome} onChange={e=>setForm({...form,nome:e.target.value})} placeholder="Es. Marco" error={!form.nome}/></Field>
+            <Field label="Cognome *"><TInput value={form.cognome} onChange={e=>setForm({...form,cognome:e.target.value})} placeholder="Es. Rossi" error={!form.cognome}/></Field>
+          </div>
+          <Field label="Telefono"><TInput type="tel" value={form.tel} onChange={e=>setForm({...form,tel:e.target.value})} placeholder="333 1234567"/></Field>
+          <Field label="Data di nascita *">
+            <input type="date" value={form.dob} onChange={e=>setForm({...form,dob:e.target.value})}
+              style={{width:"100%",background:T.card2,border:`1px solid ${!form.dob?"rgba(239,68,68,.5)":T.border}`,borderRadius:12,padding:"14px 16px",color:T.pri,fontSize:16,outline:"none",appearance:"none",WebkitAppearance:"none"}}
+              onFocus={e=>e.target.style.borderColor=T.blue}
+              onBlur={e=>e.target.style.borderColor=form.dob?T.border:"rgba(239,68,68,.5)"}
+            />
+          </Field>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 12px"}}>
+            <Field label="Patente"><TSelect value={form.patente} onChange={e=>setForm({...form,patente:e.target.value})} options={PATENTI}/></Field>
+            <Field label="Stato"><TSelect value={form.stato} onChange={e=>setForm({...form,stato:e.target.value})} options={STATI}/></Field>
+          </div>
+          <Field label="Note (facoltative)">
+            <TTextarea value={form.note} onChange={e=>setForm({...form,note:e.target.value})} rows={2} placeholder="Note sull'allievo..."/>
+          </Field>
+        </SectionCard>
+
+        <div style={{display:"flex",gap:10,marginTop:4}}>
+          <button onClick={onBack} style={{flex:1,padding:16,borderRadius:14,cursor:"pointer",background:"rgba(239,68,68,.12)",border:`1px solid rgba(239,68,68,.3)`,color:T.red,fontSize:14,fontWeight:800,letterSpacing:"0.04em"}}>
+            Annulla
+          </button>
+          <button onClick={save} style={{flex:2,padding:16,borderRadius:14,cursor:"pointer",background:T.blue,border:"none",color:"#fff",fontSize:14,fontWeight:800,letterSpacing:"0.04em",boxShadow:`0 6px 24px rgba(29,110,245,.4)`}}>
+            {isEdit?"Salva Modifiche":"Salva Allievo"}
+          </button>
+        </div>
+        {isEdit && onDelete && (
+          <button onClick={()=>onDelete(form)} style={{width:"100%",marginTop:10,padding:14,borderRadius:14,cursor:"pointer",background:"rgba(239,68,68,.1)",border:"1px solid rgba(239,68,68,.3)",color:T.red,fontSize:14,fontWeight:800,letterSpacing:"0.04em"}}>
+            🗑 Elimina allievo
+          </button>
+        )}
       </div>
     </div>
   );
