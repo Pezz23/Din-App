@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.31";
+const APP_VERSION = "1.02.32";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -362,7 +362,7 @@ const DonutChart = ({ data }) => {
 ═══════════════════════════════════════════════════════════════════════════════ */
 
 /* ─── DASHBOARD ──────────────────────────────────────────────────────────────── */
-const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor}) => {
+const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpenStudent}) => {
   const total    = students.length;
   const conclusi = exams.filter(e=>e.esito==="Promosso"||e.esito==="Bocciato");
   const prom     = exams.filter(e=>e.esito==="Promosso").length;
@@ -430,13 +430,22 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor}) => {
             const st = students.find(s=>s.id===g.sid)||{nome:"—",cognome:"",id:0};
             const isProg = g.status==="in_programma";
             const oraFmt = (g.ora||"").slice(0,5) || "—";
+            const numGuide = guides.filter(x=>x.sid===g.sid).length;
             return (
               <div key={g.id}>
-                <div style={{padding:"13px 16px",display:"flex",alignItems:"center",gap:12}}>
+                <div
+                  onClick={()=>onOpenStudent&&onOpenStudent(st.id)}
+                  style={{padding:"13px 16px",display:"flex",alignItems:"center",gap:12,cursor:"pointer"}}
+                  onMouseEnter={e=>e.currentTarget.style.background=T.card2}
+                  onMouseLeave={e=>e.currentTarget.style.background="transparent"}
+                >
                   <Avatar nome={st.nome} cognome={st.cognome} id={st.id} size={40}/>
                   <div style={{flex:1,minWidth:0}}>
-                    <div style={{fontSize:14,fontWeight:700,color:T.pri}}>{st.nome} {st.cognome}</div>
-                    <div style={{fontSize:12,color:T.sec,marginTop:2}}>
+                    <div style={{display:"flex",alignItems:"baseline",gap:8}}>
+                      <div style={{fontSize:14,fontWeight:700,color:T.pri}}>{st.nome} {st.cognome}</div>
+                      <div style={{fontSize:11,color:T.blueL,fontWeight:600,whiteSpace:"nowrap"}}>{numGuide} guide</div>
+                    </div>
+                    <div style={{fontSize:12,color:T.sec,marginTop:3}}>
                       {fmtDate(g.data)} · {oraFmt} · {g.luogo||"—"}
                     </div>
                   </div>
@@ -3152,7 +3161,7 @@ export default function App() {
       setDetailId(null);
     }
     switch(active){
-      case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor}/>;
+      case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId}/>;
       case "students":  return <StudentsList students={students} setStudents={setStudents} onNewStudent={()=>setStudentOpen(true)} onOpenStudent={setDetailId}/>;
       case "exams":     return <ExamsList students={students} exams={exams} onNewExam={()=>setExamOpen(true)} onEditExam={setEditExam}/>;
       case "guides":    return <GuidesList students={students} guides={guides} onNewGuide={openNewGuide} onEditGuide={openEditGuide}/>;
@@ -3163,7 +3172,7 @@ export default function App() {
       case "profile":   return <Profile students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")} onUpdateInstructor={data=>setInstructor(data)}/>;
       case "legal":     return <LegalProtection onBack={()=>setActive("dashboard")}/>;
       case "export":    return <ExportData students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")}/>;
-      default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor}/>;
+      default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId}/>;
     }
   };
 
