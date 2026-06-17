@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.29";
+const APP_VERSION = "1.02.30";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -843,13 +843,14 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
     return s ? s.nome+" "+s.cognome : "";
   });
   const [dropOpen,setDrop]= useState(false);
+  const [allievoErr, setAllievoErr] = useState(false);
   const [data, setData]   = useState(isEdit ? editGuide.data : todayISO);
   const [ora, setOra]     = useState(isEdit ? editGuide.ora : nowTime);
   const [luogo, setLuogo] = useState(isEdit ? editGuide.luogo : "");
   const [gpsState, setGps]= useState(isEdit ? "idle" : "idle");
   const [checks, setChecks] = useState(isEdit ? {...editGuide.checks} : {});
   const [nota,   setNota]   = useState(isEdit ? editGuide.nota : "");
-  const [status, setStatus] = useState(isEdit ? (editGuide.status||"completata") : "completata");
+  const [status, setStatus] = useState(isEdit ? (editGuide.status||"completata") : null);
 
   // GPS solo se nuova guida e luogo vuoto
   useEffect(()=>{
@@ -877,8 +878,19 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
   const guideNum = isEdit ? editGuide.num : (selId ? guides.filter(g=>g.sid===selId).length + 1 : 1);
   const toggle = voce => setChecks(c=>({...c,[voce]:!c[voce]}));
 
+  const isGuidaFutura = () => {
+    if(!data || !ora) return false;
+    const guideDateTime = new Date(`${data}T${ora}`);
+    const threshold = new Date(Date.now() + 60 * 60 * 1000);
+    return guideDateTime > threshold;
+  };
+
+  const futuraBloccata = status === "completata" && isGuidaFutura();
+
   const save = () => {
-    if(!selId) return;
+    if(!selId) { setAllievoErr(true); return; }
+    if(!status) return;
+    if(futuraBloccata) return;
     onSave({
       id: isEdit ? editGuide.id : Date.now(),
       sid: selId,
@@ -907,18 +919,18 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
         {/* Allievo */}
         <SectionCard icon={Ico.user} title="Allievo">
           {!presetStudentId && (
-            <Field label="Seleziona allievo">
+            <Field label="Seleziona allievo *">
               <div style={{position:"relative"}}>
-                <input value={sSearch} onChange={e=>{setSS(e.target.value);setSel(null);setDrop(true)}}
+                <input value={sSearch} onChange={e=>{setSS(e.target.value);setSel(null);setDrop(true);setAllievoErr(false)}}
                   placeholder="Cerca allievo..."
-                  style={{width:"100%",background:T.card2,border:`1px solid ${selId?T.blue:T.border}`,borderRadius:10,padding:"12px 14px",color:T.pri,fontSize:14,outline:"none"}}
-                  onFocus={e=>{e.target.style.borderColor=T.blue;setDrop(true)}}
-                  onBlur={e=>{setTimeout(()=>setDrop(false),200)}}
+                  style={{width:"100%",background:T.card2,border:`1px solid ${allievoErr?T.red:selId?T.blue:T.border}`,borderRadius:10,padding:"12px 14px",color:T.pri,fontSize:14,outline:"none",transition:"border-color .2s"}}
+                  onFocus={e=>{e.target.style.borderColor=allievoErr?T.red:T.blue;setDrop(true)}}
+                  onBlur={e=>{setTimeout(()=>setDrop(false),200);e.target.style.borderColor=allievoErr?T.red:selId?T.blue:T.border}}
                 />
                 {dropOpen&&found.length>0&&(
                   <div style={{position:"absolute",top:"100%",left:0,right:0,zIndex:20,background:T.surface,border:`1px solid ${T.border}`,borderRadius:10,marginTop:4,overflow:"hidden"}}>
                     {found.map(s=>(
-                      <div key={s.id} onMouseDown={()=>{setSel(s.id);setSS(s.nome+" "+s.cognome);setDrop(false)}}
+                      <div key={s.id} onMouseDown={()=>{setSel(s.id);setSS(s.nome+" "+s.cognome);setDrop(false);setAllievoErr(false)}}
                         style={{padding:"11px 14px",cursor:"pointer",display:"flex",alignItems:"center",gap:10,borderBottom:`1px solid ${T.border}`}}
                         onMouseEnter={e=>e.currentTarget.style.background=T.card}
                         onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
@@ -929,6 +941,11 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
                   </div>
                 )}
               </div>
+              {allievoErr && (
+                <div style={{marginTop:6,fontSize:12,color:T.red,fontWeight:600}}>
+                  Seleziona un allievo per continuare.
+                </div>
+              )}
             </Field>
           )}
           {selStudent && (
@@ -1049,16 +1066,26 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
               <span>Completata</span>
             </button>
           </div>
+          {futuraBloccata && (
+            <div style={{
+              marginTop:12,padding:"10px 14px",borderRadius:10,
+              background:`${T.orange}15`,border:`1px solid ${T.orange}40`,
+              fontSize:12,color:T.orange,fontWeight:600,lineHeight:1.4,
+            }}>
+              Non puoi segnare come completata una guida programmata nel futuro. Modifica data/ora oppure seleziona "In programma".
+            </div>
+          )}
         </div>
 
         {/* Salva */}
         <div style={{display:"flex",gap:10,marginTop:4}}>
           <button onClick={onBack} style={{flex:1,padding:16,borderRadius:14,cursor:"pointer",background:"rgba(239,68,68,.12)",border:`1px solid rgba(239,68,68,.3)`,color:T.red,fontSize:14,fontWeight:800,letterSpacing:"0.04em"}}>Annulla</button>
-          <button onClick={save} disabled={!selId} style={{
-            flex:2,padding:16,borderRadius:14,cursor:selId?"pointer":"not-allowed",
-            background:selId?T.blue:T.card2,border:"none",
-            color:selId?"#fff":T.sec,fontSize:14,fontWeight:800,letterSpacing:"0.04em",
-            boxShadow:selId?`0 6px 24px rgba(29,110,245,.4)`:"none",
+          <button onClick={save} disabled={!status||futuraBloccata} style={{
+            flex:2,padding:16,borderRadius:14,
+            cursor:(!status||futuraBloccata)?"not-allowed":"pointer",
+            background:(!status||futuraBloccata)?T.card2:T.blue,border:"none",
+            color:(!status||futuraBloccata)?T.sec:"#fff",fontSize:14,fontWeight:800,letterSpacing:"0.04em",
+            boxShadow:(!status||futuraBloccata)?"none":`0 6px 24px rgba(29,110,245,.4)`,
             display:"flex",alignItems:"center",justifyContent:"center",gap:8,
           }}>
             <span style={{display:"flex"}}>{Ico.wheel}</span> {isEdit?"Salva Modifiche":"Salva Guida"}
