@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.22";
+const APP_VERSION = "1.02.23";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -403,9 +403,9 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
         const yy = now.getFullYear();
         const tariffa   = parseFloat(instructor?.tariffa_oraria)||0;
         const obiettivo = parseFloat(instructor?.obiettivo_annuale)||0;
-        const lastReset = instructor?.last_reset ? new Date(instructor.last_reset) : null;
-        // normalizza a mezzanotte per confronto solo-data
-        const resetDay = lastReset ? new Date(lastReset.getFullYear(),lastReset.getMonth(),lastReset.getDate()) : null;
+        const storageKey = `din_reset_${instructor?.id}`;
+        const lastResetStr = localStorage.getItem(storageKey);
+        const resetDay = lastResetStr ? new Date(lastResetStr) : null;
 
         // ORE COMP. e GUAD. PERIODO: filtrano per last_reset
         const guidePeriodoComp = guides.filter(g=>{
@@ -433,17 +433,17 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewStudent,onSeeAll,instr
 
         const fmtEuro = (n) => n.toLocaleString("it-IT",{style:"currency",currency:"EUR",maximumFractionDigits:0});
 
-        const handleReset = async () => {
-          if(!window.confirm("Avviare un nuovo periodo? Le ore e il guadagno del periodo corrente verranno azzerati. I dati storici rimangono intatti.")) return;
-          const {data} = await supabase.from("instructors")
-            .update({last_reset: new Date().toISOString()})
-            .eq("id", instructor.id).select().single();
-          if(data && onUpdateInstructor) onUpdateInstructor(data);
+        const handleReset = () => {
+          if(!window.confirm("Avviare un nuovo periodo? Ore completate e guadagno del periodo verranno azzerati. I dati storici rimangono intatti.")) return;
+          const today = new Date();
+          today.setHours(0,0,0,0);
+          localStorage.setItem(storageKey, today.toISOString());
+          // forza re-render aggiornando instructor con una copia
+          if(onUpdateInstructor) onUpdateInstructor({...instructor, _reset: today.toISOString()});
         };
 
-        // data ultimo reset formattata
-        const resetLabel = lastReset
-          ? `dal ${lastReset.toLocaleDateString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric"})}`
+        const resetLabel = resetDay
+          ? `dal ${resetDay.toLocaleDateString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric"})}`
           : "da sempre";
 
         return (
