@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.34";
+const APP_VERSION = "1.02.35";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -142,7 +142,7 @@ const DINLogo = ({ size=28, tagline=false }) => (
 );
 
 /* ─── HEADER ─────────────────────────────────────────────────────────────────── */
-const Header = ({ onMenu, notifCount=3, initials="?" }) => (
+const Header = ({ onMenu, initials="?" }) => (
   <div style={{
     position:"sticky",top:0,zIndex:50,
     background:"rgba(10,14,26,0.95)",backdropFilter:"blur(16px)",
@@ -155,17 +155,6 @@ const Header = ({ onMenu, notifCount=3, initials="?" }) => (
     </button>
     <DINLogo size={46}/>
     <div style={{display:"flex",alignItems:"center",gap:12}}>
-      <div style={{position:"relative",cursor:"pointer"}}>
-        <span style={{color:T.sec,display:"flex"}}>{Ico.bell}</span>
-        {notifCount>0&&<div style={{
-          position:"absolute",top:-4,right:-4,
-          background:T.blue,color:"#fff",
-          fontSize:9,fontWeight:800,
-          width:16,height:16,borderRadius:"50%",
-          display:"flex",alignItems:"center",justifyContent:"center",
-          border:"2px solid #0A0E1A",
-        }}>{notifCount}</div>}
-      </div>
       <div style={{
         width:34,height:34,borderRadius:"50%",
         background:`linear-gradient(135deg,${T.blue},#7C3AED)`,
@@ -557,7 +546,7 @@ const StudentsList = ({students, setStudents, onNewStudent, onOpenStudent}) => {
 const NewStudent = ({onSave, onBack, editStudent, onDelete}) => {
   const isEdit = !!editStudent;
   const [form, setForm] = useState(
-    editStudent || {nome:"",cognome:"",dob:"",tel:"",patente:"B (Auto)",stato:"In corso",note:""}
+    editStudent || {nome:"",cognome:"",dob:"",tel:"",patente:"B (Auto)",stato:"In corso",foglio_rosa_scadenza:"",note:""}
   );
 
   const save = () => {
@@ -594,6 +583,13 @@ const NewStudent = ({onSave, onBack, editStudent, onDelete}) => {
             <Field label="Patente"><TSelect value={form.patente} onChange={e=>setForm({...form,patente:e.target.value})} options={PATENTI}/></Field>
             <Field label="Stato"><TSelect value={form.stato} onChange={e=>setForm({...form,stato:e.target.value})} options={STATI}/></Field>
           </div>
+          <Field label="Scadenza foglio rosa">
+            <input type="date" value={form.foglio_rosa_scadenza||""} onChange={e=>setForm({...form,foglio_rosa_scadenza:e.target.value})}
+              style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:12,padding:"14px 16px",color:T.pri,fontSize:16,outline:"none",appearance:"none",WebkitAppearance:"none"}}
+              onFocus={e=>e.target.style.borderColor=T.blue}
+              onBlur={e=>e.target.style.borderColor=T.border}
+            />
+          </Field>
           <Field label="Note (facoltative)">
             <TTextarea value={form.note} onChange={e=>setForm({...form,note:e.target.value})} rows={2} placeholder="Note sull'allievo..."/>
           </Field>
@@ -652,6 +648,7 @@ const StudentDetail = ({student, guides, exams, onBack, onNewGuide, onEdit}) => 
             <div style={{fontSize:20,fontWeight:800,color:T.pri}}>{student.nome} {student.cognome}</div>
             <div style={{fontSize:13,color:T.sec,marginTop:3}}>{fmtDate(student.dob)} · {student.patente}</div>
             {student.tel && <div style={{fontSize:13,color:T.sec,marginTop:2}}>📞 {student.tel}</div>}
+            {student.foglio_rosa_scadenza && <div style={{fontSize:13,color:T.sec,marginTop:2}}>📄 Foglio rosa: {fmtDate(student.foglio_rosa_scadenza)}</div>}
             <div style={{marginTop:8}}><StatoBadge stato={student.stato}/></div>
           </div>
         </div>
@@ -3055,6 +3052,7 @@ export default function App() {
       .update({
         nome: student.nome, cognome: student.cognome, dob: student.dob,
         tel: student.tel, patente: student.patente, stato: student.stato,
+        foglio_rosa_scadenza: student.foglio_rosa_scadenza || null,
         note: student.note,
       })
       .eq("id", student.id).select().single();
@@ -3244,7 +3242,7 @@ export default function App() {
       {/* Autenticato */}
       {session && (
         <div style={{maxWidth:430,margin:"0 auto",height:"100vh",background:T.bg,position:"relative",display:"flex",flexDirection:"column"}}>
-          <Header onMenu={()=>setDrawer(true)} notifCount={3} initials={initials(instructor?.nome||"", instructor?.cognome||"")}/>
+          <Header onMenu={()=>setDrawer(true)} initials={initials(instructor?.nome||"", instructor?.cognome||"")}/>
           <div style={{flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch"}}>
             {renderScreen()}
           </div>
