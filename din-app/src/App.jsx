@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.33";
+const APP_VERSION = "1.02.34";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -3048,8 +3048,24 @@ export default function App() {
     showToast("Allievo aggiunto ✓");
   };
 
-  const handleUpdateStudent = (student) => {
-    setStudents(p=>p.map(s=>s.id===student.id?student:s));
+  const handleUpdateStudent = async (student) => {
+    if(saving.current) return;
+    saving.current = true;
+    const {data, error} = await supabase.from("students")
+      .update({
+        nome: student.nome, cognome: student.cognome, dob: student.dob,
+        tel: student.tel, patente: student.patente, stato: student.stato,
+        note: student.note,
+      })
+      .eq("id", student.id).select().single();
+    saving.current = false;
+    if(error || !data){
+      const {data: fresh} = await supabase.from("students").select("*").order("created_at");
+      if(fresh) setStudents(fresh);
+      showToast("Errore nel salvataggio — riprova", T.red);
+      return;
+    }
+    setStudents(p=>p.map(s=>s.id===data.id?{...data,id:data.id}:s));
     setEditStudent(null);
     showToast("Modifiche salvate ✓");
   };
