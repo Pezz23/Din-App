@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.32";
+const APP_VERSION = "1.02.33";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -1187,13 +1187,14 @@ const ExamsList = ({students, exams, onNewExam, onEditExam}) => {
 };
 
 /* ─── EDIT EXAM (inserisci esito su esame in programma) ─────────────────────── */
-const EditExam = ({exam, students, onSave, onBack}) => {
+const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
   const st = students.find(s=>s.id===exam.sid)||{nome:"",cognome:""};
   const [esito,     setEsito]    = useState("");
   const [motivo,    setMotivo]   = useState(exam.motivo||"");
   const [dettaglio, setDettaglio]= useState(exam.dettaglio||"");
   const [note,      setNote]     = useState(exam.note||"");
   const [confirm,   setConfirm]  = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const MOTIVI = ["Rotatorie","Parcheggio","Precedenza","Velocità","Segnaletica","Manovre","Altro"];
   const EsitoBtn = ({val,color,icon,label}) => (
@@ -1263,7 +1264,31 @@ const EditExam = ({exam, students, onSave, onBack}) => {
           boxShadow:esito?`0 8px 24px rgba(29,110,245,.35)`:"none",
           letterSpacing:"0.04em",
         }}>SALVA ESITO</button>
+
+        {onDelete && (
+          <button onClick={()=>setConfirmDelete(true)} style={{
+            width:"100%",marginTop:10,padding:14,borderRadius:14,cursor:"pointer",
+            background:"rgba(239,68,68,.1)",border:"1px solid rgba(239,68,68,.3)",
+            color:T.red,fontSize:14,fontWeight:800,letterSpacing:"0.04em",
+          }}>🗑 Elimina esame</button>
+        )}
       </div>
+
+      {/* Modal conferma eliminazione */}
+      {confirmDelete && (
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.78)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:24}}>
+          <div style={{width:"100%",maxWidth:360,background:T.surface,borderRadius:20,border:`1px solid ${T.border}`,padding:"24px 22px",animation:"fadeUp .2s ease"}}>
+            <div style={{fontSize:17,fontWeight:800,textAlign:"center",marginBottom:8}}>Eliminare questo esame?</div>
+            <div style={{fontSize:13,color:T.mid,textAlign:"center",lineHeight:1.5,marginBottom:22}}>
+              L'esame in programma di <b style={{color:T.pri}}>{st.nome} {st.cognome}</b> del <b style={{color:T.pri}}>{fmtDate(exam.data)}</b> verrà eliminato. L'azione non è reversibile.
+            </div>
+            <div style={{display:"flex",gap:10}}>
+              <button onClick={()=>setConfirmDelete(false)} style={{flex:1,padding:14,borderRadius:12,cursor:"pointer",background:"transparent",border:`1px solid ${T.border}`,color:T.mid,fontSize:14,fontWeight:700}}>Annulla</button>
+              <button onClick={()=>{setConfirmDelete(false);onDelete(exam);}} style={{flex:1,padding:14,borderRadius:12,cursor:"pointer",background:T.red,border:"none",color:"#fff",fontSize:14,fontWeight:800}}>Elimina</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal conferma */}
       {confirm && (
@@ -3060,6 +3085,14 @@ export default function App() {
     showToast("Allievo eliminato", T.orange);
   };
 
+  const handleDeleteExam = async (exam) => {
+    await supabase.from("exams").delete().eq("id", exam.id);
+    setExams(p=>p.filter(e=>e.id!==exam.id));
+    setEditExam(null);
+    setActive("exams");
+    showToast("Esame eliminato", T.orange);
+  };
+
   const handleDeleteGuide = async (guide) => {
     if(!window.confirm("Eliminare questa guida?")) return;
     await supabase.from("guides").delete().eq("id", guide.id);
@@ -3150,7 +3183,7 @@ export default function App() {
 
   const renderScreen = () => {
     if(editStudent) return <NewStudent editStudent={editStudent} onSave={handleUpdateStudent} onBack={()=>setEditStudent(null)} onDelete={handleDeleteStudent}/>;
-    if(editExam)    return <EditExam exam={editExam} students={students} onSave={handleUpdateExam} onBack={()=>setEditExam(null)}/>;
+    if(editExam)    return <EditExam exam={editExam} students={students} onSave={handleUpdateExam} onBack={()=>setEditExam(null)} onDelete={handleDeleteExam}/>;
     if(guideOpen)   return <NewGuide students={students} guides={guides} onSave={handleSaveGuide} onBack={closeGuide} presetStudentId={guidePreset} editGuide={editGuide} onDelete={handleDeleteGuide}/>;
     if(examOpen)    return <NewExam students={students} guides={guides} onSave={handleSaveExam} onBack={()=>setExamOpen(false)}/>;
     if(studentOpen) return <NewStudent onSave={handleSaveStudent} onBack={()=>setStudentOpen(false)}/>;
