@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.35";
+const APP_VERSION = "1.02.36";
 const INSTRUCTOR = {
   nome: "Davide",
   cognome: "Figini",
@@ -3030,7 +3030,7 @@ export default function App() {
     if(saving.current) return;
     saving.current = true;
     const {data, error} = await supabase.from("students")
-      .insert({...student, instructor_id: session.user.id})
+      .insert({...student, instructor_id: session.user.id, foglio_rosa_scadenza: student.foglio_rosa_scadenza || null})
       .select().single();
     saving.current = false;
     if(error || !data){
