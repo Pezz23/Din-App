@@ -34,24 +34,12 @@ const T = {
   mid:     "#B0BCCF",
 };
 
-/* ─── PROFILO ISTRUTTORE (config — domani da Neon) ──────────────────────────── */
-const APP_VERSION = "1.02.36";
-const INSTRUCTOR = {
-  nome: "Davide",
-  cognome: "Figini",
-  citta: "Milano, Italia",
-  dinId: "DIN-2013-0247",
-  dal: "2013-01-10",   // data iscrizione DIN → calcolo anni carriera
-};
+/* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
+const APP_VERSION = "1.02.37";
 
 /* Soglie certificazioni */
 const CAREER_TIERS = [100, 250, 500, 1000, 2500, 5000];
 const YEAR_TIERS   = [5, 10, 15, 20];
-
-/* ─── SEED DATA ──────────────────────────────────────────────────────────────── */
-const STUDENTS = [];
-const EXAMS    = [];
-const GUIDES   = [];
 
 /* Checklist fissa per ogni guida */
 const CHECKLIST = [
@@ -1193,7 +1181,6 @@ const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
   const [confirm,   setConfirm]  = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const MOTIVI = ["Rotatorie","Parcheggio","Precedenza","Velocità","Segnaletica","Manovre","Altro"];
   const EsitoBtn = ({val,color,icon,label}) => (
     <button onClick={()=>setEsito(val)} style={{
       flex:1,padding:"12px 6px",borderRadius:12,cursor:"pointer",
@@ -1974,17 +1961,20 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
   const ini      = initials(instructor?.nome||"", instructor?.cognome||"");
 
   // stato locale per tariffa e obiettivo
-  const [tariffa,   setTariffa]  = useState(instructor?.tariffa_oraria||"");
-  const [obiettivo, setObiettivo]= useState(instructor?.obiettivo_annuale||"");
-  const [saving,    setSaving]   = useState(false);
+  const [tariffa,    setTariffa]   = useState(instructor?.tariffa_oraria||"");
+  const [obiettivo,  setObiettivo] = useState(instructor?.obiettivo_annuale||"");
+  const [saving,     setSaving]    = useState(false);
+  const [saveErr,    setSaveErr]   = useState(false);
 
   const saveEconomia = async () => {
     setSaving(true);
-    const {data} = await supabase.from("instructors")
+    setSaveErr(false);
+    const {data, error} = await supabase.from("instructors")
       .update({tariffa_oraria: parseFloat(tariffa)||0, obiettivo_annuale: parseFloat(obiettivo)||0})
       .eq("id", instructor.id).select().single();
-    if(data && onUpdateInstructor) onUpdateInstructor(data);
     setSaving(false);
+    if(error || !data){ setSaveErr(true); return; }
+    if(onUpdateInstructor) onUpdateInstructor(data);
   };
 
   // certificazione più alta raggiunta
@@ -2135,6 +2125,7 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
             fontSize:14,fontWeight:800,cursor:saving?"not-allowed":"pointer",
             letterSpacing:"0.04em",marginTop:4,
           }}>{saving?"Salvataggio...":"SALVA IMPOSTAZIONI"}</button>
+          {saveErr&&<div style={{marginTop:8,fontSize:12,color:T.red,fontWeight:600,textAlign:"center"}}>Errore nel salvataggio — riprova</div>}
         </div>
       </div>
     </div>
@@ -2955,6 +2946,13 @@ export default function App() {
     loadData();
   },[session]);
 
+  // se detailId punta a un allievo eliminato, torna alla lista (solo dopo il caricamento iniziale)
+  useEffect(()=>{
+    if(detailId && students.length > 0 && !students.find(s=>s.id===detailId)){
+      setDetailId(null);
+    }
+  },[detailId, students]);
+
   const loadInstructor = async () => {
     const {data} = await supabase
       .from("instructors")
@@ -2977,15 +2975,6 @@ export default function App() {
   const handleLogout = async () => {
     await supabase.auth.signOut();
   };
-
-  // ─── INSTRUCTOR object compatibile con il resto dell'app ───
-  const INSTRUCTOR = instructor ? {
-    nome:    instructor.nome,
-    cognome: instructor.cognome,
-    citta:   instructor.citta || "",
-    dinId:   instructor.din_code,
-    dal:     instructor.dal || "",
-  } : { nome:"", cognome:"", citta:"", dinId:"", dal:"" };
 
   const showToast = (msg,color=T.green) => {
     setToast({msg,color});
@@ -3089,7 +3078,8 @@ export default function App() {
 
   const handleDeleteStudent = async (student) => {
     if(!window.confirm(`Eliminare ${student.nome} ${student.cognome}? Tutti i suoi dati verranno cancellati.`)) return;
-    await supabase.from("students").delete().eq("id", student.id);
+    const {error} = await supabase.from("students").delete().eq("id", student.id);
+    if(error){ showToast("Errore nell'eliminazione — riprova", T.red); return; }
     setStudents(p=>p.filter(s=>s.id!==student.id));
     setGuides(p=>p.filter(g=>g.sid!==student.id));
     setExams(p=>p.filter(e=>e.sid!==student.id));
@@ -3100,7 +3090,8 @@ export default function App() {
   };
 
   const handleDeleteExam = async (exam) => {
-    await supabase.from("exams").delete().eq("id", exam.id);
+    const {error} = await supabase.from("exams").delete().eq("id", exam.id);
+    if(error){ showToast("Errore nell'eliminazione — riprova", T.red); return; }
     setExams(p=>p.filter(e=>e.id!==exam.id));
     setEditExam(null);
     setActive("exams");
@@ -3109,7 +3100,8 @@ export default function App() {
 
   const handleDeleteGuide = async (guide) => {
     if(!window.confirm("Eliminare questa guida?")) return;
-    await supabase.from("guides").delete().eq("id", guide.id);
+    const {error} = await supabase.from("guides").delete().eq("id", guide.id);
+    if(error){ showToast("Errore nell'eliminazione — riprova", T.red); return; }
     setGuides(p=>p.filter(g=>g.id!==guide.id));
     closeGuide();
     setActive("guides");
@@ -3204,8 +3196,6 @@ export default function App() {
     if(detailId){
       const st = students.find(s=>s.id===detailId);
       if(st) return <StudentDetail student={st} guides={guides} exams={exams} onBack={()=>setDetailId(null)} onNewGuide={openNewGuide} onEdit={setEditStudent}/>;
-      // allievo non trovato (dati non ancora caricati o eliminato) — torna alla lista
-      setDetailId(null);
     }
     switch(active){
       case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId}/>;
