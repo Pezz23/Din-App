@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.39";
+const APP_VERSION = "1.02.40";
 
 /* Soglie certificazioni */
 const CAREER_TIERS = [100, 250, 500, 1000, 2500, 5000];
@@ -2818,6 +2818,15 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
 
 /* ─── ONBOARDING INSTALL ─────────────────────────────────────────────────────── */
 const OnboardingInstall = ({firstTime, onDone, onBack}) => {
+  const [spunta, setSpunta] = useState(!!localStorage.getItem("din_onboarding_done"));
+
+  const toggleSpunta = () => {
+    const nuovoValore = !spunta;
+    setSpunta(nuovoValore);
+    if(nuovoValore) localStorage.setItem("din_onboarding_done","1");
+    else localStorage.removeItem("din_onboarding_done");
+  };
+
   const Step = ({n, children}) => (
     <div style={{display:"flex",gap:12,alignItems:"flex-start",marginBottom:14}}>
       <div style={{
@@ -2881,12 +2890,35 @@ const OnboardingInstall = ({firstTime, onDone, onBack}) => {
         </div>
 
         {firstTime ? (
-          <button onClick={onDone} style={{
-            width:"100%",padding:18,borderRadius:16,border:"none",
-            background:T.green,color:"#fff",fontSize:16,fontWeight:800,
-            cursor:"pointer",letterSpacing:"0.04em",
-            boxShadow:`0 8px 28px rgba(16,185,129,.4)`,
-          }}>✓ Ho installato l'app — Inizia</button>
+          <div>
+            {/* Spunta "non mostrare più" */}
+            <div onClick={toggleSpunta} style={{
+              display:"flex",alignItems:"center",gap:14,
+              padding:"16px",borderRadius:14,cursor:"pointer",marginBottom:14,
+              background:spunta?`${T.green}15`:`${T.card}`,
+              border:`1px solid ${spunta?T.green:T.border}`,
+              transition:"all .2s",
+            }}>
+              <div style={{
+                width:26,height:26,borderRadius:8,flexShrink:0,
+                border:`2px solid ${spunta?T.green:T.border}`,
+                background:spunta?T.green:"transparent",
+                display:"flex",alignItems:"center",justifyContent:"center",
+                transition:"all .15s",
+              }}>
+                {spunta&&<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 7l3 3 6-7" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+              </div>
+              <span style={{fontSize:15,fontWeight:600,color:spunta?T.green:T.mid}}>
+                Ho installato l'app — non mostrare più
+              </span>
+            </div>
+            <button onClick={onDone} style={{
+              width:"100%",padding:18,borderRadius:16,border:"none",
+              background:T.blue,color:"#fff",fontSize:16,fontWeight:800,
+              cursor:"pointer",letterSpacing:"0.04em",
+              boxShadow:`0 8px 28px rgba(29,110,245,.4)`,
+            }}>Inizia →</button>
+          </div>
         ) : (
           <button onClick={onBack} style={{
             width:"100%",padding:16,borderRadius:14,border:"none",
