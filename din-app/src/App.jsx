@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.38";
+const APP_VERSION = "1.02.39";
 
 /* Soglie certificazioni */
 const CAREER_TIERS = [100, 250, 500, 1000, 2500, 5000];
@@ -2818,8 +2818,6 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
 
 /* ─── ONBOARDING INSTALL ─────────────────────────────────────────────────────── */
 const OnboardingInstall = ({firstTime, onDone, onBack}) => {
-  const [imgOk, setImgOk] = useState(true);
-
   const Step = ({n, children}) => (
     <div style={{display:"flex",gap:12,alignItems:"flex-start",marginBottom:14}}>
       <div style={{
@@ -2855,16 +2853,6 @@ const OnboardingInstall = ({firstTime, onDone, onBack}) => {
               Segui i passaggi qui sotto per aggiungere l'app alla schermata principale del telefono.
             </div>
           </div>
-        )}
-
-        {/* Immagine guida — metti install-guide.png nella cartella public/ */}
-        {imgOk && (
-          <img
-            src="/install-guide.png"
-            alt="Guida installazione"
-            onError={()=>setImgOk(false)}
-            style={{width:"100%",borderRadius:14,marginBottom:20,border:`1px solid ${T.border}`,display:"block"}}
-          />
         )}
 
         {/* iPhone / iPad */}
