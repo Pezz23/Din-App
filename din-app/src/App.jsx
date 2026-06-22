@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.40";
+const APP_VERSION = "1.02.41";
 
 /* Soglie certificazioni */
 const CAREER_TIERS = [100, 250, 500, 1000, 2500, 5000];
@@ -605,6 +605,12 @@ const NewStudent = ({onSave, onBack, editStudent, onDelete}) => {
 const StudentDetail = ({student, guides, exams, onBack, onNewGuide, onEdit}) => {
   const myGuides = guides.filter(g=>g.sid===student.id).sort((a,b)=>b.num-a.num);
   const myExams  = exams.filter(e=>e.sid===student.id);
+
+  const oggi = new Date(); oggi.setHours(0,0,0,0);
+  const scadFR = student.foglio_rosa_scadenza ? new Date(student.foglio_rosa_scadenza) : null;
+  const giorniFR = scadFR ? Math.ceil((scadFR - oggi) / (1000*60*60*24)) : null;
+  const frScaduto    = giorniFR !== null && giorniFR < 0;
+  const frInScadenza = giorniFR !== null && giorniFR >= 0 && giorniFR <= 30;
   const statoCfg = {
     "Promosso":  {c:T.green},
     "Bocciato":  {c:T.red},
@@ -636,7 +642,17 @@ const StudentDetail = ({student, guides, exams, onBack, onNewGuide, onEdit}) => 
             <div style={{fontSize:20,fontWeight:800,color:T.pri}}>{student.nome} {student.cognome}</div>
             <div style={{fontSize:13,color:T.sec,marginTop:3}}>{fmtDate(student.dob)} · {student.patente}</div>
             {student.tel && <div style={{fontSize:13,color:T.sec,marginTop:2}}>📞 {student.tel}</div>}
-            {student.foglio_rosa_scadenza && <div style={{fontSize:13,color:T.sec,marginTop:2}}>📄 Foglio rosa: {fmtDate(student.foglio_rosa_scadenza)}</div>}
+            {student.foglio_rosa_scadenza && (
+              <div style={{
+                fontSize:13,marginTop:2,fontWeight:frScaduto||frInScadenza?700:400,
+                color:frScaduto?T.red:frInScadenza?"#F472B6":T.sec,
+              }}>
+                {frScaduto||frInScadenza ? "⚠️ " : "📄 "}
+                Foglio rosa: {fmtDate(student.foglio_rosa_scadenza)}
+                {frScaduto && " — SCADUTO"}
+                {frInScadenza && ` — scade tra ${giorniFR} ${giorniFR===1?"giorno":"giorni"}`}
+              </div>
+            )}
             <div style={{marginTop:8}}><StatoBadge stato={student.stato}/></div>
           </div>
         </div>
@@ -3071,17 +3087,6 @@ const DrawerMenu = ({open,onClose,setActive,onLogout}) => (
             {item.label}
           </div>
         ))}
-        {/* DIN Legal Protection */}
-        <div onClick={()=>{setActive("legal");onClose();}}
-          style={{marginTop:20,padding:"14px",borderRadius:12,cursor:"pointer",
-            background:`linear-gradient(135deg,rgba(29,110,245,.18),rgba(124,58,237,.12))`,
-            border:`1px solid ${T.blue}40`,display:"flex",alignItems:"center",gap:10}}>
-          <span style={{color:T.blue,display:"flex"}}>{Ico.shield}</span>
-          <div>
-            <div style={{fontSize:13,fontWeight:800,color:T.pri}}>DIN Legal Protection</div>
-            <div style={{fontSize:10,color:T.blueL,marginTop:2}}>Coming soon</div>
-          </div>
-        </div>
       </div>
       {/* Logout */}
       <button onClick={()=>{onClose();onLogout();}} style={{
