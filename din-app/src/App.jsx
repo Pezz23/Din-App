@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.37";
+const APP_VERSION = "1.02.38";
 
 /* Soglie certificazioni */
 const CAREER_TIERS = [100, 250, 500, 1000, 2500, 5000];
@@ -2816,6 +2816,197 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
   );
 };
 
+/* ─── ONBOARDING INSTALL ─────────────────────────────────────────────────────── */
+const OnboardingInstall = ({firstTime, onDone, onBack}) => {
+  const [imgOk, setImgOk] = useState(true);
+
+  const Step = ({n, children}) => (
+    <div style={{display:"flex",gap:12,alignItems:"flex-start",marginBottom:14}}>
+      <div style={{
+        width:28,height:28,borderRadius:"50%",flexShrink:0,
+        background:T.blue,display:"flex",alignItems:"center",justifyContent:"center",
+        fontSize:13,fontWeight:800,color:"#fff",
+      }}>{n}</div>
+      <div style={{fontSize:15,color:T.pri,lineHeight:1.5,paddingTop:4}}>{children}</div>
+    </div>
+  );
+
+  return (
+    <div style={{animation:"fadeUp .35s ease"}}>
+      {!firstTime && (
+        <div style={{display:"flex",alignItems:"center",gap:8,padding:"12px 16px",borderBottom:`1px solid ${T.border}`}}>
+          <button onClick={onBack} style={{background:"none",border:"none",color:T.blue,cursor:"pointer",display:"flex",alignItems:"center",gap:4,padding:0}}>
+            <span style={{display:"flex"}}>{Ico.chevL}</span>
+            <span style={{fontSize:13,fontWeight:700,letterSpacing:"0.04em"}}>INDIETRO</span>
+          </button>
+          <div style={{flex:1,textAlign:"center",fontSize:14,fontWeight:800,letterSpacing:"0.08em"}}>INSTALLA L'APP</div>
+          <div style={{width:70}}/>
+        </div>
+      )}
+
+      <div style={{padding: firstTime?"32px 20px 120px":"16px 20px 100px"}}>
+        {firstTime && (
+          <div style={{textAlign:"center",marginBottom:28}}>
+            <DINLogo size={46}/>
+            <div style={{fontSize:22,fontWeight:900,color:T.pri,marginTop:20,lineHeight:1.3}}>
+              Installa DIN<br/>sul tuo telefono
+            </div>
+            <div style={{fontSize:14,color:T.sec,marginTop:10,lineHeight:1.6}}>
+              Segui i passaggi qui sotto per aggiungere l'app alla schermata principale del telefono.
+            </div>
+          </div>
+        )}
+
+        {/* Immagine guida — metti install-guide.png nella cartella public/ */}
+        {imgOk && (
+          <img
+            src="/install-guide.png"
+            alt="Guida installazione"
+            onError={()=>setImgOk(false)}
+            style={{width:"100%",borderRadius:14,marginBottom:20,border:`1px solid ${T.border}`,display:"block"}}
+          />
+        )}
+
+        {/* iPhone / iPad */}
+        <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"18px",marginBottom:14}}>
+          <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:16}}>
+            <span style={{fontSize:22}}>🍎</span>
+            <span style={{fontSize:14,fontWeight:800,color:T.pri}}>iPhone e iPad</span>
+          </div>
+          <Step n={1}>Apri questa pagina con <b style={{color:T.blueL}}>Safari</b></Step>
+          <Step n={2}>Tocca l'icona <b style={{color:T.blueL}}>Condividi</b> (quadratino con freccia ↑) in basso</Step>
+          <Step n={3}>Scorri e tocca <b style={{color:T.blueL}}>Visualizza altro</b></Step>
+          <Step n={4}>Tocca <b style={{color:T.blueL}}>Aggiungi a schermata Home</b></Step>
+          <Step n={5}>Tocca <b style={{color:T.blueL}}>Aggiungi</b> in alto a destra</Step>
+        </div>
+
+        {/* Android */}
+        <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"18px",marginBottom:24}}>
+          <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:16}}>
+            <span style={{fontSize:22}}>🤖</span>
+            <span style={{fontSize:14,fontWeight:800,color:T.pri}}>Android</span>
+          </div>
+          <Step n={1}>Apri questa pagina con <b style={{color:T.blueL}}>Chrome</b></Step>
+          <Step n={2}>Tocca i <b style={{color:T.blueL}}>tre puntini</b> (⋮) in alto a destra</Step>
+          <Step n={3}>Tocca <b style={{color:T.blueL}}>Aggiungi a schermata Home</b></Step>
+          <Step n={4}>Tocca <b style={{color:T.blueL}}>Aggiungi</b></Step>
+        </div>
+
+        {firstTime ? (
+          <button onClick={onDone} style={{
+            width:"100%",padding:18,borderRadius:16,border:"none",
+            background:T.green,color:"#fff",fontSize:16,fontWeight:800,
+            cursor:"pointer",letterSpacing:"0.04em",
+            boxShadow:`0 8px 28px rgba(16,185,129,.4)`,
+          }}>✓ Ho installato l'app — Inizia</button>
+        ) : (
+          <button onClick={onBack} style={{
+            width:"100%",padding:16,borderRadius:14,border:"none",
+            background:T.blue,color:"#fff",fontSize:14,fontWeight:800,
+            cursor:"pointer",letterSpacing:"0.04em",
+          }}>TORNA AL MENU</button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* ─── USER GUIDE ──────────────────────────────────────────────────────────────── */
+const UserGuide = ({onBack}) => {
+  const Section = ({icon, title, children}) => (
+    <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"18px",marginBottom:14}}>
+      <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
+        <span style={{fontSize:20}}>{icon}</span>
+        <span style={{fontSize:14,fontWeight:800,color:T.pri}}>{title}</span>
+      </div>
+      <div style={{fontSize:14,color:T.mid,lineHeight:1.7}}>{children}</div>
+    </div>
+  );
+
+  const steps = [
+    "Aggiungi Marco come nuovo allievo",
+    "Registra ogni guida man mano che la fai",
+    "Quando prenoti l'esame, crealo nell'app",
+    "Dopo l'esame, apri la scheda e inserisci l'esito",
+    "Lo stato di Marco si aggiorna in automatico",
+    "Nelle Statistiche vedi il percorso completo",
+  ];
+
+  return (
+    <div style={{animation:"fadeUp .35s ease"}}>
+      <div style={{display:"flex",alignItems:"center",gap:8,padding:"12px 16px",borderBottom:`1px solid ${T.border}`}}>
+        <button onClick={onBack} style={{background:"none",border:"none",color:T.blue,cursor:"pointer",display:"flex",alignItems:"center",gap:4,padding:0}}>
+          <span style={{display:"flex"}}>{Ico.chevL}</span>
+          <span style={{fontSize:13,fontWeight:700,letterSpacing:"0.04em"}}>INDIETRO</span>
+        </button>
+        <div style={{flex:1,textAlign:"center",fontSize:14,fontWeight:800,letterSpacing:"0.08em"}}>GUIDA ALL'APP</div>
+        <div style={{width:70}}/>
+      </div>
+
+      <div style={{padding:"16px 16px 100px"}}>
+
+        {/* Ciclo completo */}
+        <div style={{
+          background:`linear-gradient(135deg,rgba(29,110,245,.18),rgba(124,58,237,.12))`,
+          borderRadius:16,border:`1px solid ${T.blue}40`,padding:"20px",marginBottom:14,
+        }}>
+          <div style={{fontSize:11,color:T.blueL,fontWeight:800,letterSpacing:"0.1em",marginBottom:10}}>ESEMPIO PRATICO — CICLO COMPLETO</div>
+          <div style={{fontSize:14,color:T.pri,marginBottom:12}}>
+            Il tuo allievo <b>Marco Rossi</b> inizia il percorso con te:
+          </div>
+          {steps.map((txt,i)=>(
+            <div key={i} style={{display:"flex",gap:10,alignItems:"flex-start",marginBottom:8}}>
+              <div style={{
+                width:22,height:22,borderRadius:"50%",flexShrink:0,
+                background:`rgba(29,110,245,.3)`,border:`1px solid ${T.blue}60`,
+                display:"flex",alignItems:"center",justifyContent:"center",
+                fontSize:11,fontWeight:800,color:T.blueL,
+              }}>{i+1}</div>
+              <span style={{fontSize:13,color:T.mid,lineHeight:1.5,paddingTop:3}}>{txt}</span>
+            </div>
+          ))}
+        </div>
+
+        <Section icon="👥" title="Allievi">
+          Ogni allievo ha una scheda con i suoi dati, le guide fatte e gli esami sostenuti.<br/>
+          Vai in <b style={{color:T.blueL}}>Allievi</b> e tocca <b style={{color:T.blueL}}>+ Nuovo Allievo</b> per aggiungerne uno.
+        </Section>
+
+        <Section icon="🚗" title="Guide">
+          Registra ogni lezione dopo averla fatta. Puoi spuntare le manovre svolte e aggiungere una nota breve.<br/>
+          Se sai già quando farai la guida, salvala come <b style={{color:T.blueL}}>In programma</b>.
+        </Section>
+
+        <Section icon="📋" title="Esami">
+          Crea un esame quando prenoti la data. Dopo l'esame, apri la scheda dall'elenco Esami e inserisci l'esito.<br/>
+          Lo stato dell'allievo (Promosso / Bocciato) si aggiorna in automatico.
+        </Section>
+
+        <Section icon="📅" title="Calendario">
+          Vedi guide ed esami giorno per giorno. Tocca un giorno con il pallino colorato per vedere cosa hai in programma.
+        </Section>
+
+        <Section icon="📊" title="Statistiche">
+          Tasso di successo, motivi di bocciatura e andamento anno su anno. Usa il filtro in alto per selezionare l'anno.
+        </Section>
+
+        <Section icon="🏆" title="Certificazioni">
+          Si sbloccano in automatico quando raggiungi certi traguardi: numero di guide completate e anni di carriera DIN.
+        </Section>
+
+        <Section icon="👤" title="Profilo">
+          Il tuo codice DIN, il riepilogo di carriera e le impostazioni economiche (tariffa oraria e obiettivo annuale).
+        </Section>
+
+        <Section icon="📤" title="Esporta Dati">
+          Scarica tutti i tuoi dati in formato Excel: un foglio per allievi, uno per guide, uno per esami.
+        </Section>
+
+      </div>
+    </div>
+  );
+};
+
 /* ─── TOAST ──────────────────────────────────────────────────────────────────── */
 const Toast = ({msg,color}) => (
   <div style={{
@@ -2852,6 +3043,8 @@ const DrawerMenu = ({open,onClose,setActive,onLogout}) => (
           {label:"Certificazioni",target:"certs"},
           {label:"Il Mio Profilo",target:"profile"},
           {label:"Esporta Dati",target:"export"},
+          {label:"Guida all'app",target:"guide"},
+          {label:"Installa l'app",target:"install"},
         ].map(item=>(
           <div key={item.target} onClick={()=>{setActive(item.target);onClose();}}
             style={{padding:"13px 0",borderBottom:`1px solid ${T.border}`,fontSize:14,fontWeight:600,color:T.mid,cursor:"pointer"}}>
@@ -2901,6 +3094,7 @@ export default function App() {
   const [detailId,    setDetailId]   = useState(null);
   const [toast,       setToast]      = useState(null);
   const [drawer,      setDrawer]     = useState(false);
+  const [showInstall, setShowInstall]= useState(()=>!localStorage.getItem("din_onboarding_done"));
 
   // ─── Sessione Supabase ───
   useEffect(()=>{
@@ -3209,6 +3403,8 @@ export default function App() {
       case "profile":   return <Profile students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")} onUpdateInstructor={data=>setInstructor(data)}/>;
       case "legal":     return <LegalProtection onBack={()=>setActive("dashboard")}/>;
       case "export":    return <ExportData students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")}/>;
+      case "install":   return <OnboardingInstall onBack={()=>setActive("more")}/>;
+      case "guide":     return <UserGuide onBack={()=>setActive("more")}/>;
       default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId}/>;
     }
   };
@@ -3229,8 +3425,17 @@ export default function App() {
           <AuthScreen/>
         </div>
       )}
-      {/* Autenticato */}
-      {session && (
+      {/* Autenticato — prima volta: schermata installazione */}
+      {session && showInstall && (
+        <div style={{maxWidth:430,margin:"0 auto",height:"100vh",background:T.bg,display:"flex",flexDirection:"column",overflow:"hidden"}}>
+          <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
+            <OnboardingInstall firstTime onDone={()=>{localStorage.setItem("din_onboarding_done","1");setShowInstall(false);}}/>
+          </div>
+          {toast&&<Toast msg={toast.msg} color={toast.color}/>}
+        </div>
+      )}
+      {/* Autenticato — app normale */}
+      {session && !showInstall && (
         <div style={{maxWidth:430,margin:"0 auto",height:"100vh",background:T.bg,position:"relative",display:"flex",flexDirection:"column"}}>
           <Header onMenu={()=>setDrawer(true)} initials={initials(instructor?.nome||"", instructor?.cognome||"")}/>
           <div style={{flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch"}}>
