@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.43";
+const APP_VERSION = "1.02.44";
 const APP_DOMAIN  = "https://tuodominio.it"; // ← aggiorna quando acquisti il dominio
 
 /* Soglie certificazioni */
@@ -2467,7 +2467,7 @@ const AuthScreen = ({onAuth}) => {
     if(!email){ setError("Inserisci la tua email."); return; }
     setLoading(true); setError(null);
     const {error} = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${APP_DOMAIN}/reset-password`,
+      redirectTo: window.location.origin,
     });
     if(error) setError(error.message);
     else setError("__reset__");
