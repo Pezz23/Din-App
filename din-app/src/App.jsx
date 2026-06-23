@@ -35,7 +35,8 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.41";
+const APP_VERSION = "1.02.43";
+const APP_DOMAIN  = "https://tuodominio.it"; // ← aggiorna quando acquisti il dominio
 
 /* Soglie certificazioni */
 const CAREER_TIERS = [100, 250, 500, 1000, 2500, 5000];
@@ -2374,9 +2375,75 @@ const Calendar = ({students, guides, exams, onBack, onNewGuide, onNewExam}) => {
   );
 };
 
+/* ─── RESET PASSWORD ─────────────────────────────────────────────────────────── */
+const ResetPassword = ({onDone, showToast}) => {
+  const [password, setPassword] = useState("");
+  const [confirm,  setConfirm]  = useState("");
+  const [loading,  setLoading]  = useState(false);
+  const [error,    setError]    = useState(null);
+
+  const handleSave = async () => {
+    if(!password || !confirm){ setError("Compila entrambi i campi."); return; }
+    if(password.length < 6){ setError("La password deve essere almeno 6 caratteri."); return; }
+    if(password !== confirm){ setError("Le due password non coincidono."); return; }
+    setLoading(true); setError(null);
+    const {error} = await supabase.auth.updateUser({password});
+    if(error){ setError(error.message); setLoading(false); return; }
+    showToast("Password aggiornata ✓");
+    onDone();
+  };
+
+  return (
+    <div style={{
+      minHeight:"100%",background:T.bg,
+      padding:"40px 20px 60px",
+      display:"flex",flexDirection:"column",alignItems:"center",
+    }}>
+      <div style={{marginBottom:32,marginTop:16}}>
+        <DINLogo size={46} tagline/>
+      </div>
+      <div style={{
+        width:"100%",maxWidth:400,background:T.card,
+        borderRadius:20,border:`1px solid ${T.border}`,padding:"28px 24px",
+      }}>
+        <div style={{fontSize:15,fontWeight:800,color:T.pri,marginBottom:4}}>Nuova password</div>
+        <div style={{fontSize:12,color:T.sec,marginBottom:20,lineHeight:1.5}}>
+          Scegli una nuova password per il tuo account DIN.
+        </div>
+        <Field label="Nuova password *">
+          <TInput type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimo 6 caratteri"/>
+        </Field>
+        <Field label="Conferma password *">
+          <TInput type="password" value={confirm} onChange={e=>setConfirm(e.target.value)} placeholder="Ripeti la password"/>
+        </Field>
+        {error && (
+          <div style={{
+            background:"rgba(239,68,68,.12)",border:"1px solid rgba(239,68,68,.3)",
+            borderRadius:10,padding:"10px 14px",marginBottom:12,
+            fontSize:13,color:T.red,
+          }}>{error}</div>
+        )}
+        <button onClick={handleSave} disabled={loading} style={{
+          width:"100%",padding:16,borderRadius:14,border:"none",
+          background:loading?T.card2:T.blue,
+          color:loading?T.sec:"#fff",
+          fontSize:15,fontWeight:800,cursor:loading?"not-allowed":"pointer",
+          boxShadow:loading?"none":`0 8px 24px rgba(29,110,245,.35)`,
+          letterSpacing:"0.04em",marginTop:4,
+        }}>
+          {loading ? "Attendere..." : "SALVA NUOVA PASSWORD"}
+        </button>
+      </div>
+      <div style={{marginTop:20,fontSize:11,color:T.sec,textAlign:"center"}}>
+        DIN · Drive Instructor Network · v{APP_VERSION}
+      </div>
+    </div>
+  );
+};
+
 /* ─── AUTH SCREEN ────────────────────────────────────────────────────────────── */
 const AuthScreen = ({onAuth}) => {
-  const [mode,     setMode]    = useState("login"); // login | register
+  const [mode,     setMode]    = useState("login"); // login | register | forgot
   const [nome,     setNome]    = useState("");
   const [cognome,  setCognome] = useState("");
   const [citta,    setCitta]   = useState("");
@@ -2396,6 +2463,17 @@ const AuthScreen = ({onAuth}) => {
     setLoading(false);
   };
 
+  const handleForgot = async () => {
+    if(!email){ setError("Inserisci la tua email."); return; }
+    setLoading(true); setError(null);
+    const {error} = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${APP_DOMAIN}/reset-password`,
+    });
+    if(error) setError(error.message);
+    else setError("__reset__");
+    setLoading(false);
+  };
+
   const handleRegister = async () => {
     if(!nome || !cognome || !email || !password){ setError("Compila tutti i campi obbligatori."); return; }
     if(password.length < 6){ setError("La password deve essere almeno 6 caratteri."); return; }
@@ -2404,8 +2482,12 @@ const AuthScreen = ({onAuth}) => {
       email, password,
       options: { data: { nome, cognome, citta, dal } }
     });
-    if(error) setError(error.message);
-    else setError("__verify__"); // email di verifica inviata
+    if(error){
+      if(error.message === "User already registered")
+        setError("Esiste già un account con questa email. Usa 'Accedi' o 'Password dimenticata'.");
+      else
+        setError(error.message);
+    } else setError("__verify__"); // email di verifica inviata
     setLoading(false);
   };
 
@@ -2454,6 +2536,52 @@ const AuthScreen = ({onAuth}) => {
               fontSize:13,fontWeight:800,cursor:"pointer",
             }}>Torna al login</button>
           </div>
+        ) : error === "__reset__" ? (
+          <div style={{textAlign:"center",padding:"16px 0"}}>
+            <div style={{fontSize:32,marginBottom:12}}>🔑</div>
+            <div style={{fontSize:15,fontWeight:700,color:T.pri,marginBottom:8}}>Email inviata</div>
+            <div style={{fontSize:13,color:T.sec,lineHeight:1.6}}>
+              Controlla la tua casella email.<br/>
+              Troverai un link per reimpostare la password.
+            </div>
+            <button onClick={()=>{setMode("login");setError(null);}} style={{
+              marginTop:20,padding:"12px 24px",borderRadius:12,
+              background:T.blue,border:"none",color:"#fff",
+              fontSize:13,fontWeight:800,cursor:"pointer",
+            }}>Torna al login</button>
+          </div>
+        ) : mode === "forgot" ? (
+          <>
+            <div style={{fontSize:14,fontWeight:700,color:T.pri,marginBottom:4}}>Reimposta password</div>
+            <div style={{fontSize:12,color:T.sec,marginBottom:20,lineHeight:1.5}}>
+              Inserisci la tua email. Ti invieremo un link per scegliere una nuova password.
+            </div>
+            <Field label="Email *">
+              <TInput type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="tuaemail@esempio.it"/>
+            </Field>
+            {error && (
+              <div style={{
+                background:"rgba(239,68,68,.12)",border:"1px solid rgba(239,68,68,.3)",
+                borderRadius:10,padding:"10px 14px",marginBottom:12,
+                fontSize:13,color:T.red,
+              }}>{error}</div>
+            )}
+            <button onClick={handleForgot} disabled={loading} style={{
+              width:"100%",padding:16,borderRadius:14,border:"none",
+              background:loading?T.card2:T.blue,
+              color:loading?T.sec:"#fff",
+              fontSize:15,fontWeight:800,cursor:loading?"not-allowed":"pointer",
+              boxShadow:loading?"none":`0 8px 24px rgba(29,110,245,.35)`,
+              letterSpacing:"0.04em",marginTop:4,
+            }}>
+              {loading ? "Attendere..." : "INVIA LINK"}
+            </button>
+            <button onClick={()=>{setMode("login");setError(null);}} style={{
+              background:"none",border:"none",color:T.blue,
+              fontSize:13,fontWeight:700,cursor:"pointer",
+              marginTop:16,width:"100%",textAlign:"center",
+            }}>← Torna al login</button>
+          </>
         ) : (
           <>
             {mode==="register" && (
@@ -2511,6 +2639,13 @@ const AuthScreen = ({onAuth}) => {
               }}>
               {loading ? "Attendere..." : mode==="login" ? "ACCEDI" : "CREA ACCOUNT"}
             </button>
+            {mode==="login" && (
+              <button onClick={()=>{setMode("forgot");setError(null);}} style={{
+                background:"none",border:"none",color:T.sec,
+                fontSize:12,fontWeight:600,cursor:"pointer",
+                marginTop:14,width:"100%",textAlign:"center",
+              }}>Password dimenticata?</button>
+            )}
           </>
         )}
       </div>
@@ -3119,14 +3254,16 @@ export default function App() {
   const [detailId,    setDetailId]   = useState(null);
   const [toast,       setToast]      = useState(null);
   const [drawer,      setDrawer]     = useState(false);
-  const [showInstall, setShowInstall]= useState(()=>!localStorage.getItem("din_onboarding_done"));
+  const [showInstall,       setShowInstall]      = useState(()=>!localStorage.getItem("din_onboarding_done"));
+  const [showResetPassword, setShowResetPassword] = useState(false);
 
   // ─── Sessione Supabase ───
   useEffect(()=>{
     supabase.auth.getSession().then(({data:{session}})=>{
       setSession(session ?? null);
     });
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_,session)=>{
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((event,session)=>{
+      if(event === "PASSWORD_RECOVERY") setShowResetPassword(true);
       setSession(session ?? null);
       if(!session){
         setInstructor(null);
@@ -3450,8 +3587,18 @@ export default function App() {
           <AuthScreen/>
         </div>
       )}
+      {/* Reset password da link email */}
+      {session && showResetPassword && (
+        <div className="auth-scroll" style={{background:T.bg}}>
+          <ResetPassword
+            onDone={()=>setShowResetPassword(false)}
+            showToast={(msg)=>setToast({msg,color:T.green})}
+          />
+          {toast&&<Toast msg={toast.msg} color={toast.color}/>}
+        </div>
+      )}
       {/* Autenticato — prima volta: schermata installazione */}
-      {session && showInstall && (
+      {session && !showResetPassword && showInstall && (
         <div style={{maxWidth:430,margin:"0 auto",height:"100vh",background:T.bg,display:"flex",flexDirection:"column",overflow:"hidden"}}>
           <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
             <OnboardingInstall firstTime onDone={()=>{localStorage.setItem("din_onboarding_done","1");setShowInstall(false);}}/>
@@ -3460,7 +3607,7 @@ export default function App() {
         </div>
       )}
       {/* Autenticato — app normale */}
-      {session && !showInstall && (
+      {session && !showResetPassword && !showInstall && (
         <div style={{maxWidth:430,margin:"0 auto",height:"100vh",background:T.bg,position:"relative",display:"flex",flexDirection:"column"}}>
           <Header onMenu={()=>setDrawer(true)} initials={initials(instructor?.nome||"", instructor?.cognome||"")}/>
           <div style={{flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch"}}>
