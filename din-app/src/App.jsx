@@ -35,8 +35,8 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.44";
-const APP_DOMAIN  = "https://tuodominio.it"; // ← aggiorna quando acquisti il dominio
+const APP_VERSION = "1.02.45";
+const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
 const CAREER_TIERS = [100, 250, 500, 1000, 2500, 5000];
