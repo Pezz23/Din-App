@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.47";
+const APP_VERSION = "1.02.48";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -1982,7 +1982,6 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
   const [cognome,    setCognome]   = useState(instructor?.cognome||"");
   const [citta,      setCitta]     = useState(instructor?.citta||"");
   const [dal,        setDal]       = useState(instructor?.dal||"");
-  const [tesserino,  setTesserino] = useState(instructor?.data_rilascio_tesserino||"");
   const [formazione, setFormazione]= useState(instructor?.ultimo_aggiornamento_formazione||"");
   const [patente,    setPatente]   = useState(instructor?.data_scadenza_patente||"");
   const [editMode,   setEditMode]  = useState(false);
@@ -1995,7 +1994,6 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
     const {data, error} = await supabase.from("instructors")
       .update({
         nome, cognome, citta, dal: dal||null,
-        data_rilascio_tesserino: tesserino||null,
         ultimo_aggiornamento_formazione: formazione||null,
         data_scadenza_patente: patente||null,
       })
@@ -2103,8 +2101,7 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
             <Row label="Nome"          value={instructor?.nome||"—"}/>
             <Row label="Cognome"       value={instructor?.cognome||"—"}/>
             <Row label="Città"         value={instructor?.citta||"—"}/>
-            <Row label="Istruttore dal" value={instructor?.dal ? fmtDate(instructor.dal) : "—"}/>
-            <Row label="Tesserino"     value={instructor?.data_rilascio_tesserino ? fmtDate(instructor.data_rilascio_tesserino) : "—"}/>
+            <Row label="Data rilascio Tesserino" value={instructor?.dal ? fmtDate(instructor.dal) : "—"}/>
             <Row label="Ult. formazione" value={instructor?.ultimo_aggiornamento_formazione ? fmtDate(instructor.ultimo_aggiornamento_formazione) : "—"}/>
             <Row label="Scad. patente" value={instructor?.data_scadenza_patente ? fmtDate(instructor.data_scadenza_patente) : "—"}/>
           </div>
@@ -2119,12 +2116,8 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
             <Field label="Città">
               <TInput value={citta} onChange={e=>setCitta(e.target.value)} placeholder="Es. Milano"/>
             </Field>
-            <Field label="Istruttore dal">
+            <Field label="Data rilascio Tesserino">
               <input type="date" value={dal} onChange={e=>setDal(e.target.value)} style={dateStyle}
-                onFocus={e=>e.target.style.borderColor=T.blue} onBlur={e=>e.target.style.borderColor=T.border}/>
-            </Field>
-            <Field label="Data rilascio tesserino">
-              <input type="date" value={tesserino} onChange={e=>setTesserino(e.target.value)} style={dateStyle}
                 onFocus={e=>e.target.style.borderColor=T.blue} onBlur={e=>e.target.style.borderColor=T.border}/>
             </Field>
             <Field label="Ultimo aggiornamento formazione">
