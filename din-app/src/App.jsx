@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.48";
+const APP_VERSION = "1.02.49";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -568,10 +568,7 @@ const NewStudent = ({onSave, onBack, editStudent, onDelete}) => {
               onBlur={e=>e.target.style.borderColor=form.dob?T.border:"rgba(239,68,68,.5)"}
             />
           </Field>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 12px"}}>
-            <Field label="Patente"><TSelect value={form.patente} onChange={e=>setForm({...form,patente:e.target.value})} options={PATENTI}/></Field>
-            <Field label="Stato"><TSelect value={form.stato} onChange={e=>setForm({...form,stato:e.target.value})} options={STATI}/></Field>
-          </div>
+          <Field label="Patente"><TSelect value={form.patente} onChange={e=>setForm({...form,patente:e.target.value})} options={PATENTI}/></Field>
           <Field label="Scadenza foglio rosa">
             <input type="date" value={form.foglio_rosa_scadenza||""} onChange={e=>setForm({...form,foglio_rosa_scadenza:e.target.value})}
               style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:12,padding:"14px 16px",color:T.pri,fontSize:16,outline:"none",appearance:"none",WebkitAppearance:"none"}}
@@ -603,7 +600,7 @@ const NewStudent = ({onSave, onBack, editStudent, onDelete}) => {
 };
 
 /* ─── STUDENT DETAIL ─────────────────────────────────────────────────────────── */
-const StudentDetail = ({student, guides, exams, onBack, onNewGuide, onEdit}) => {
+const StudentDetail = ({student, guides, exams, onBack, onNewGuide, onEdit, onSetInterrotto}) => {
   const myGuides = guides.filter(g=>g.sid===student.id).sort((a,b)=>b.num-a.num);
   const myExams  = exams.filter(e=>e.sid===student.id);
 
@@ -654,7 +651,16 @@ const StudentDetail = ({student, guides, exams, onBack, onNewGuide, onEdit}) => 
                 {frInScadenza && ` — scade tra ${giorniFR} ${giorniFR===1?"giorno":"giorni"}`}
               </div>
             )}
-            <div style={{marginTop:8}}><StatoBadge stato={student.stato}/></div>
+            <div style={{marginTop:8,display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+              <StatoBadge stato={student.stato}/>
+              {(student.stato==="In corso"||student.stato==="Prenotato") && (
+                <button onClick={onSetInterrotto} style={{
+                  background:"none",border:`1px solid ${T.border}`,
+                  borderRadius:8,padding:"4px 10px",cursor:"pointer",
+                  color:T.sec,fontSize:11,fontWeight:700,
+                }}>Segna come Interrotto</button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -3352,6 +3358,7 @@ export default function App() {
   const [drawer,      setDrawer]     = useState(false);
   const [showInstall,       setShowInstall]      = useState(()=>!localStorage.getItem("din_onboarding_done"));
   const [showResetPassword, setShowResetPassword] = useState(false);
+  const [pendingBocciato,   setPendingBocciato]  = useState(null); // studentId in attesa di scelta stato
 
   // ─── Sessione Supabase ───
   useEffect(()=>{
@@ -3438,13 +3445,13 @@ export default function App() {
     let studentId = exam.sid;
     if(newSt){
       const {data} = await supabase.from("students")
-        .insert({...newSt, instructor_id: uid, stato: exam.esito||newSt.stato})
+        .insert({...newSt, instructor_id: uid, stato: "Prenotato"})
         .select().single();
       if(data){ setStudents(p=>[...p,{...data,id:data.id}]); studentId = data.id; }
     } else {
-      if(exam.esito) await supabase.from("students")
-        .update({stato: exam.esito}).eq("id", exam.sid);
-      setStudents(p=>p.map(s=> s.id===exam.sid && exam.esito ? {...s,stato:exam.esito} : s));
+      // esame in programma → allievo passa a "Prenotato"
+      await supabase.from("students").update({stato:"Prenotato"}).eq("id", exam.sid);
+      setStudents(p=>p.map(s=> s.id===exam.sid ? {...s,stato:"Prenotato"} : s));
     }
     const {data, error} = await supabase.from("exams")
       .insert({
@@ -3492,7 +3499,7 @@ export default function App() {
     const {data, error} = await supabase.from("students")
       .update({
         nome: student.nome, cognome: student.cognome, dob: student.dob,
-        tel: student.tel, patente: student.patente, stato: student.stato,
+        tel: student.tel, patente: student.patente,
         foglio_rosa_scadenza: student.foglio_rosa_scadenza || null,
         note: student.note,
       })
@@ -3518,14 +3525,21 @@ export default function App() {
     saving.current = false;
     if(error || !data){ showToast("Errore nel salvataggio — riprova", T.red); return; }
     setExams(p=>p.map(e=>e.id===exam.id?{...data,id:data.id,sid:data.student_id}:e));
-    // aggiorna stato allievo
-    if(exam.esito==="Promosso"||exam.esito==="Bocciato"){
-      await supabase.from("students").update({stato:exam.esito}).eq("id",exam.sid);
-      setStudents(p=>p.map(s=>s.id===exam.sid?{...s,stato:exam.esito}:s));
+    if(exam.esito==="Promosso"){
+      await supabase.from("students").update({stato:"Promosso"}).eq("id",exam.sid);
+      setStudents(p=>p.map(s=>s.id===exam.sid?{...s,stato:"Promosso"}:s));
+    } else if(exam.esito==="Bocciato"){
+      setPendingBocciato(exam.sid);
     }
     setEditExam(null);
     setActive("exams");
     showToast("Esito registrato ✓");
+  };
+
+  const handleSetStato = async (studentId, stato) => {
+    await supabase.from("students").update({stato}).eq("id", studentId);
+    setStudents(p=>p.map(s=>s.id===studentId?{...s,stato}:s));
+    setPendingBocciato(null);
   };
 
   const handleDeleteStudent = async (student) => {
@@ -3647,7 +3661,7 @@ export default function App() {
     if(studentOpen) return <NewStudent onSave={handleSaveStudent} onBack={()=>setStudentOpen(false)}/>;
     if(detailId){
       const st = students.find(s=>s.id===detailId);
-      if(st) return <StudentDetail student={st} guides={guides} exams={exams} onBack={()=>setDetailId(null)} onNewGuide={openNewGuide} onEdit={setEditStudent}/>;
+      if(st) return <StudentDetail student={st} guides={guides} exams={exams} onBack={()=>setDetailId(null)} onNewGuide={openNewGuide} onEdit={setEditStudent} onSetInterrotto={()=>handleSetStato(st.id,"Interrotto")}/>;
     }
     switch(active){
       case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId}/>;
@@ -3712,6 +3726,34 @@ export default function App() {
           <BottomNav active={navActive} onNav={handleNav}/>
           {toast&&<Toast msg={toast.msg} color={toast.color}/>}
           <DrawerMenu open={drawer} onClose={()=>setDrawer(false)} setActive={id=>{handleNav(id);}} onLogout={handleLogout}/>
+          {/* Modal bocciato — scelta stato allievo */}
+          {pendingBocciato && (
+            <div style={{
+              position:"absolute",inset:0,background:"rgba(0,0,0,.7)",
+              display:"flex",alignItems:"center",justifyContent:"center",
+              zIndex:999,padding:"0 24px",
+            }}>
+              <div style={{background:T.card,borderRadius:20,border:`1px solid ${T.border}`,padding:"28px 24px",width:"100%",maxWidth:380}}>
+                <div style={{fontSize:28,textAlign:"center",marginBottom:12}}>📋</div>
+                <div style={{fontSize:16,fontWeight:800,color:T.pri,textAlign:"center",marginBottom:8}}>Esame non superato</div>
+                <div style={{fontSize:13,color:T.sec,textAlign:"center",lineHeight:1.6,marginBottom:24}}>
+                  L'allievo ha sostenuto l'esame con esito negativo.<br/>Come vuoi aggiornare il suo stato?
+                </div>
+                <div style={{display:"flex",flexDirection:"column",gap:10}}>
+                  <button onClick={()=>handleSetStato(pendingBocciato,"In corso")} style={{
+                    padding:16,borderRadius:14,border:`1px solid ${T.blue}`,
+                    background:`${T.blue}20`,color:T.blueL,
+                    fontSize:14,fontWeight:800,cursor:"pointer",
+                  }}>Rimetti In corso — continua a studiare</button>
+                  <button onClick={()=>handleSetStato(pendingBocciato,"Interrotto")} style={{
+                    padding:16,borderRadius:14,border:`1px solid ${T.border}`,
+                    background:"none",color:T.sec,
+                    fontSize:14,fontWeight:700,cursor:"pointer",
+                  }}>Segna come Interrotto — ha abbandonato</button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </>
