@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.46";
+const APP_VERSION = "1.02.47";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -1985,6 +1985,7 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
   const [tesserino,  setTesserino] = useState(instructor?.data_rilascio_tesserino||"");
   const [formazione, setFormazione]= useState(instructor?.ultimo_aggiornamento_formazione||"");
   const [patente,    setPatente]   = useState(instructor?.data_scadenza_patente||"");
+  const [editMode,   setEditMode]  = useState(false);
   const [savingAna,  setSavingAna] = useState(false);
   const [saveAnaErr, setSaveAnaErr]= useState(false);
 
@@ -2002,6 +2003,15 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
     setSavingAna(false);
     if(error || !data){ setSaveAnaErr(true); return; }
     if(onUpdateInstructor) onUpdateInstructor(data);
+    setEditMode(false);
+  };
+
+  const dateStyle = {
+    width:"100%",boxSizing:"border-box",
+    background:T.card2,border:`1px solid ${T.border}`,
+    borderRadius:12,padding:"14px 16px",
+    color:T.pri,fontSize:16,outline:"none",
+    appearance:"none",WebkitAppearance:"none",
   };
 
   // stato locale per tariffa e obiettivo
@@ -2020,20 +2030,6 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
     if(error || !data){ setSaveErr(true); return; }
     if(onUpdateInstructor) onUpdateInstructor(data);
   };
-
-  const DateInput = ({value, onChange}) => (
-    <input type="date" value={value} onChange={onChange}
-      style={{
-        width:"100%",boxSizing:"border-box",
-        background:T.card2,border:`1px solid ${T.border}`,
-        borderRadius:12,padding:"14px 16px",
-        color:T.pri,fontSize:16,outline:"none",
-        appearance:"none",WebkitAppearance:"none",
-      }}
-      onFocus={e=>e.target.style.borderColor=T.blue}
-      onBlur={e=>e.target.style.borderColor=T.border}
-    />
-  );
 
   // certificazione più alta raggiunta
   const careerCert = [...CAREER_TIERS].reverse().find(t=>guideT>=t);
@@ -2092,37 +2088,68 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
 
       {/* Dati Personali */}
       <div style={{padding:"18px 16px 0"}}>
-        <div style={{fontSize:12,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:12}}>Dati Personali</div>
-        <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"16px"}}>
-          <Field label="Nome *">
-            <TInput value={nome} onChange={e=>setNome(e.target.value)} placeholder="Es. Mario"/>
-          </Field>
-          <Field label="Cognome *">
-            <TInput value={cognome} onChange={e=>setCognome(e.target.value)} placeholder="Es. Rossi"/>
-          </Field>
-          <Field label="Città">
-            <TInput value={citta} onChange={e=>setCitta(e.target.value)} placeholder="Es. Milano"/>
-          </Field>
-          <Field label="Istruttore dal">
-            <DateInput value={dal} onChange={e=>setDal(e.target.value)}/>
-          </Field>
-          <Field label="Data rilascio tesserino">
-            <DateInput value={tesserino} onChange={e=>setTesserino(e.target.value)}/>
-          </Field>
-          <Field label="Ultimo aggiornamento formazione">
-            <DateInput value={formazione} onChange={e=>setFormazione(e.target.value)}/>
-          </Field>
-          <Field label="Data scadenza patente">
-            <DateInput value={patente} onChange={e=>setPatente(e.target.value)}/>
-          </Field>
-          <button onClick={saveAnagrafiche} disabled={savingAna} style={{
-            width:"100%",padding:14,borderRadius:12,border:"none",
-            background:savingAna?T.card2:T.blue,color:savingAna?T.sec:"#fff",
-            fontSize:14,fontWeight:800,cursor:savingAna?"not-allowed":"pointer",
-            letterSpacing:"0.04em",marginTop:4,
-          }}>{savingAna?"Salvataggio...":"SALVA DATI"}</button>
-          {saveAnaErr&&<div style={{marginTop:8,fontSize:12,color:T.red,fontWeight:600,textAlign:"center"}}>Compila nome e cognome · riprova</div>}
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
+          <div style={{fontSize:12,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase"}}>Dati Personali</div>
+          {!editMode && (
+            <button onClick={()=>setEditMode(true)} style={{
+              background:"none",border:`1px solid ${T.blue}`,color:T.blue,
+              borderRadius:8,padding:"4px 14px",fontSize:12,fontWeight:700,cursor:"pointer",
+            }}>Modifica</button>
+          )}
         </div>
+
+        {!editMode ? (
+          <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"2px 16px"}}>
+            <Row label="Nome"          value={instructor?.nome||"—"}/>
+            <Row label="Cognome"       value={instructor?.cognome||"—"}/>
+            <Row label="Città"         value={instructor?.citta||"—"}/>
+            <Row label="Istruttore dal" value={instructor?.dal ? fmtDate(instructor.dal) : "—"}/>
+            <Row label="Tesserino"     value={instructor?.data_rilascio_tesserino ? fmtDate(instructor.data_rilascio_tesserino) : "—"}/>
+            <Row label="Ult. formazione" value={instructor?.ultimo_aggiornamento_formazione ? fmtDate(instructor.ultimo_aggiornamento_formazione) : "—"}/>
+            <Row label="Scad. patente" value={instructor?.data_scadenza_patente ? fmtDate(instructor.data_scadenza_patente) : "—"}/>
+          </div>
+        ) : (
+          <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"16px"}}>
+            <Field label="Nome *">
+              <TInput value={nome} onChange={e=>setNome(e.target.value)} placeholder="Es. Mario"/>
+            </Field>
+            <Field label="Cognome *">
+              <TInput value={cognome} onChange={e=>setCognome(e.target.value)} placeholder="Es. Rossi"/>
+            </Field>
+            <Field label="Città">
+              <TInput value={citta} onChange={e=>setCitta(e.target.value)} placeholder="Es. Milano"/>
+            </Field>
+            <Field label="Istruttore dal">
+              <input type="date" value={dal} onChange={e=>setDal(e.target.value)} style={dateStyle}
+                onFocus={e=>e.target.style.borderColor=T.blue} onBlur={e=>e.target.style.borderColor=T.border}/>
+            </Field>
+            <Field label="Data rilascio tesserino">
+              <input type="date" value={tesserino} onChange={e=>setTesserino(e.target.value)} style={dateStyle}
+                onFocus={e=>e.target.style.borderColor=T.blue} onBlur={e=>e.target.style.borderColor=T.border}/>
+            </Field>
+            <Field label="Ultimo aggiornamento formazione">
+              <input type="date" value={formazione} onChange={e=>setFormazione(e.target.value)} style={dateStyle}
+                onFocus={e=>e.target.style.borderColor=T.blue} onBlur={e=>e.target.style.borderColor=T.border}/>
+            </Field>
+            <Field label="Data scadenza patente">
+              <input type="date" value={patente} onChange={e=>setPatente(e.target.value)} style={dateStyle}
+                onFocus={e=>e.target.style.borderColor=T.blue} onBlur={e=>e.target.style.borderColor=T.border}/>
+            </Field>
+            {saveAnaErr&&<div style={{marginBottom:8,fontSize:12,color:T.red,fontWeight:600,textAlign:"center"}}>Compila nome e cognome — riprova</div>}
+            <div style={{display:"flex",gap:8,marginTop:4}}>
+              <button onClick={()=>{setEditMode(false);setSaveAnaErr(false);}} style={{
+                flex:1,padding:14,borderRadius:12,border:`1px solid ${T.border}`,
+                background:"none",color:T.sec,fontSize:14,fontWeight:700,cursor:"pointer",
+              }}>Annulla</button>
+              <button onClick={saveAnagrafiche} disabled={savingAna} style={{
+                flex:2,padding:14,borderRadius:12,border:"none",
+                background:savingAna?T.card2:T.blue,color:savingAna?T.sec:"#fff",
+                fontSize:14,fontWeight:800,cursor:savingAna?"not-allowed":"pointer",
+                letterSpacing:"0.04em",
+              }}>{savingAna?"Salvataggio...":"SALVA"}</button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Career */}
