@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.50";
+const APP_VERSION = "1.02.51";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -340,12 +340,12 @@ const DonutChart = ({ data }) => {
 ═══════════════════════════════════════════════════════════════════════════════ */
 
 /* ─── DASHBOARD ──────────────────────────────────────────────────────────────── */
-const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpenStudent}) => {
+const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpenStudent,onEditGuide}) => {
   const total    = students.length;
   const conclusi = exams.filter(e=>e.esito==="Promosso"||e.esito==="Bocciato");
   const prom     = exams.filter(e=>e.esito==="Promosso").length;
   const bocc     = exams.filter(e=>e.esito==="Bocciato").length;
-  const inCorso  = students.filter(s=>s.stato==="In corso"||s.stato==="Prenotato").length;
+  const examiProg = exams.filter(e=>e.esito==="In programma").length;
   const examTot  = exams.filter(e=>e.esito!=="In programma").length;
   const pct      = conclusi.length>0 ? Math.round(prom/conclusi.length*100) : 0;
 
@@ -384,7 +384,7 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpen
       <div style={{display:"flex",gap:10,margin:"0 16px 16px"}}>
         <BigStat label="% Successo" value={`${pct}%`} color={T.blue}/>
         <BigStat label="Esami Totali" value={examTot}/>
-        <BigStat label="In Corso" value={inCorso} color={T.orange}/>
+        <BigStat label="Esami Prog." value={examiProg} color={T.orange}/>
       </div>
 
       {/* CTA */}
@@ -414,14 +414,11 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpen
             const numGuide = guides.filter(x=>x.sid===g.sid).length;
             return (
               <div key={g.id}>
-                <div
-                  onClick={()=>onOpenStudent&&onOpenStudent(st.id)}
-                  style={{padding:"13px 16px",display:"flex",alignItems:"center",gap:12,cursor:"pointer"}}
-                  onMouseEnter={e=>e.currentTarget.style.background=T.card2}
-                  onMouseLeave={e=>e.currentTarget.style.background="transparent"}
-                >
-                  <Avatar nome={st.nome} cognome={st.cognome} id={st.id} size={40}/>
-                  <div style={{flex:1,minWidth:0}}>
+                <div style={{padding:"13px 16px",display:"flex",alignItems:"center",gap:12}}>
+                  <div onClick={()=>onOpenStudent&&onOpenStudent(st.id)} style={{cursor:"pointer",flexShrink:0}}>
+                    <Avatar nome={st.nome} cognome={st.cognome} id={st.id} size={40}/>
+                  </div>
+                  <div onClick={()=>onOpenStudent&&onOpenStudent(st.id)} style={{flex:1,minWidth:0,cursor:"pointer"}}>
                     <div style={{display:"flex",alignItems:"baseline",gap:8}}>
                       <div style={{fontSize:14,fontWeight:700,color:T.pri}}>{st.nome} {st.cognome}</div>
                       <div style={{fontSize:11,color:T.blueL,fontWeight:600,whiteSpace:"nowrap"}}>{numGuide} guide</div>
@@ -430,13 +427,22 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpen
                       {fmtDate(g.data)} · {oraFmt} · {g.luogo||"—"}
                     </div>
                   </div>
-                  <span style={{
-                    fontSize:10,fontWeight:700,padding:"3px 8px",borderRadius:8,
-                    background:isProg?`${T.orange}20`:`${T.green}20`,
-                    color:isProg?T.orange:T.green,
-                    border:`1px solid ${isProg?T.orange+"30":T.green+"30"}`,
-                    whiteSpace:"nowrap",
-                  }}>{isProg?"📅 Prog.":"✅ Svolta"}</span>
+                  <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
+                    <span style={{
+                      fontSize:10,fontWeight:700,padding:"3px 8px",borderRadius:8,
+                      background:isProg?`${T.orange}20`:`${T.green}20`,
+                      color:isProg?T.orange:T.green,
+                      border:`1px solid ${isProg?T.orange+"30":T.green+"30"}`,
+                      whiteSpace:"nowrap",
+                    }}>{isProg?"📅 Prog.":"✅ Svolta"}</span>
+                    {onEditGuide && (
+                      <button onClick={()=>onEditGuide(g)} style={{
+                        background:`${T.blue}20`,border:`1px solid ${T.blue}40`,
+                        borderRadius:8,padding:"5px 7px",cursor:"pointer",
+                        color:T.blueL,display:"flex",alignItems:"center",
+                      }}>{Ico.edit}</button>
+                    )}
+                  </div>
                 </div>
                 {i<guideOggi.length-1&&<Divider/>}
               </div>
@@ -3710,7 +3716,7 @@ export default function App() {
       if(st) return <StudentDetail student={st} guides={guides} exams={exams} onBack={()=>setDetailId(null)} onNewGuide={openNewGuide} onEdit={setEditStudent} onSetInterrotto={()=>handleSetStato(st.id,"Interrotto")}/>;
     }
     switch(active){
-      case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId}/>;
+      case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId} onEditGuide={openEditGuide}/>;
       case "students":  return <StudentsList students={students} setStudents={setStudents} onNewStudent={()=>setStudentOpen(true)} onOpenStudent={setDetailId}/>;
       case "exams":     return <ExamsList students={students} exams={exams} onNewExam={()=>setExamOpen(true)} onEditExam={setEditExam}/>;
       case "guides":    return <GuidesList students={students} guides={guides} onNewGuide={openNewGuide} onEditGuide={openEditGuide}/>;
@@ -3723,7 +3729,7 @@ export default function App() {
       case "export":    return <ExportData students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")}/>;
       case "install":   return <OnboardingInstall onBack={()=>setActive("more")}/>;
       case "guide":     return <UserGuide onBack={()=>setActive("more")}/>;
-      default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId}/>;
+      default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId} onEditGuide={openEditGuide}/>;
     }
   };
 
