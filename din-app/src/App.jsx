@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.49";
+const APP_VERSION = "1.02.50";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -349,10 +349,13 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpen
   const examTot  = exams.filter(e=>e.esito!=="In programma").length;
   const pct      = conclusi.length>0 ? Math.round(prom/conclusi.length*100) : 0;
 
-  // guide di oggi
+  // guide e esami di oggi
   const todayISO = new Date().toISOString().slice(0,10);
   const guideOggi = guides
     .filter(g => g.data === todayISO)
+    .sort((a,b) => (a.ora||"").localeCompare(b.ora||""));
+  const esamiOggi = exams
+    .filter(e => e.data === todayISO && e.esito === "In programma")
     .sort((a,b) => (a.ora||"").localeCompare(b.ora||""));
 
   const BigStat = ({label,value,color}) => (
@@ -436,6 +439,47 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpen
                   }}>{isProg?"📅 Prog.":"✅ Svolta"}</span>
                 </div>
                 {i<guideOggi.length-1&&<Divider/>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Esami di oggi */}
+      <div style={{margin:"16px 16px 0"}}>
+        <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:10}}>
+          Esami di Oggi
+        </div>
+        <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,overflow:"hidden"}}>
+          {esamiOggi.length===0 ? (
+            <div style={{padding:24,textAlign:"center",color:T.sec,fontSize:13}}>
+              Nessun esame programmato per oggi
+            </div>
+          ) : esamiOggi.map((e,i)=>{
+            const st = students.find(s=>s.id===e.sid)||{nome:"—",cognome:"",id:0};
+            const oraFmt = (e.ora||"").slice(0,5) || "—";
+            return (
+              <div key={e.id}>
+                <div
+                  onClick={()=>onOpenStudent&&onOpenStudent(st.id)}
+                  style={{padding:"13px 16px",display:"flex",alignItems:"center",gap:12,cursor:"pointer"}}
+                  onMouseEnter={ev=>ev.currentTarget.style.background=T.card2}
+                  onMouseLeave={ev=>ev.currentTarget.style.background="transparent"}
+                >
+                  <Avatar nome={st.nome} cognome={st.cognome} id={st.id} size={40}/>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontSize:14,fontWeight:700,color:T.pri}}>{st.nome} {st.cognome}</div>
+                    <div style={{fontSize:12,color:T.sec,marginTop:3}}>
+                      {oraFmt} · {e.sede||"—"}
+                    </div>
+                  </div>
+                  <span style={{
+                    fontSize:10,fontWeight:700,padding:"3px 8px",borderRadius:8,
+                    background:`${T.orange}20`,color:T.orange,
+                    border:`1px solid ${T.orange}30`,whiteSpace:"nowrap",
+                  }}>📋 Esame</span>
+                </div>
+                {i<esamiOggi.length-1&&<Divider/>}
               </div>
             );
           })}
@@ -915,7 +959,7 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
       num: guideNum,
       data, ora, luogo,
       checks: {...checks},
-      nota: nota.slice(0,20),
+      nota: nota.slice(0,50),
       status,
     });
   };
@@ -1039,16 +1083,16 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
           })}
         </SectionCard>
 
-        {/* Nota breve */}
-        <SectionCard icon={Ico.clip} title="Nota Breve">
+        {/* Note */}
+        <SectionCard icon={Ico.clip} title="Note">
           <div style={{position:"relative"}}>
-            <input value={nota} onChange={e=>setNota(e.target.value.slice(0,20))} maxLength={20}
-              placeholder="Max 20 caratteri..."
-              style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:10,padding:"12px 50px 12px 14px",color:T.pri,fontSize:14,outline:"none"}}
+            <input value={nota} onChange={e=>setNota(e.target.value.slice(0,50))} maxLength={50}
+              placeholder="Max 50 caratteri..."
+              style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:10,padding:"12px 56px 12px 14px",color:T.pri,fontSize:14,outline:"none"}}
               onFocus={e=>e.target.style.borderColor=T.blue}
               onBlur={e=>e.target.style.borderColor=T.border}
             />
-            <span style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",fontSize:11,color:T.sec,fontFamily:"'DM Mono'"}}>{nota.length}/20</span>
+            <span style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",fontSize:11,color:T.sec,fontFamily:"'DM Mono'"}}>{nota.length}/50</span>
           </div>
         </SectionCard>
 
@@ -1264,11 +1308,17 @@ const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
           <TInput value={note} onChange={e=>setNote(e.target.value)} placeholder="Note aggiuntive..."/>
         </SectionCard>
 
-        <button onClick={()=>esito&&setConfirm(true)} disabled={!esito} style={{
+        {esito==="Bocciato" && !motivo && (
+          <div style={{marginBottom:10,padding:"10px 14px",borderRadius:10,background:`${T.red}15`,border:`1px solid ${T.red}40`,fontSize:12,color:T.red,fontWeight:600}}>
+            Seleziona il motivo della bocciatura per procedere.
+          </div>
+        )}
+        <button onClick={()=>{const ok=esito&&(esito!=="Bocciato"||motivo);if(ok)setConfirm(true);}} disabled={!esito||(esito==="Bocciato"&&!motivo)} style={{
           width:"100%",padding:16,borderRadius:14,border:"none",
-          background:esito?T.blue:T.card2,color:esito?"#fff":T.sec,
-          fontSize:15,fontWeight:800,cursor:esito?"pointer":"not-allowed",
-          boxShadow:esito?`0 8px 24px rgba(29,110,245,.35)`:"none",
+          background:(esito&&(esito!=="Bocciato"||motivo))?T.blue:T.card2,
+          color:(esito&&(esito!=="Bocciato"||motivo))?"#fff":T.sec,
+          fontSize:15,fontWeight:800,cursor:(esito&&(esito!=="Bocciato"||motivo))?"pointer":"not-allowed",
+          boxShadow:(esito&&(esito!=="Bocciato"||motivo))?`0 8px 24px rgba(29,110,245,.35)`:"none",
           letterSpacing:"0.04em",
         }}>SALVA ESITO</button>
 
@@ -1460,10 +1510,6 @@ const NewExam = ({students,guides,onSave,onBack}) => {
               <span style={{fontSize:13,color:T.mid}}>Guide registrate: <b style={{color:T.blueL,fontWeight:800}}>{guideCount}</b></span>
             </div>
           )}
-
-          <Field label="Stato allievo">
-            <TSelect value={sData.stato} onChange={e=>setSD({...sData,stato:e.target.value})} options={STATI}/>
-          </Field>
 
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 12px"}}>
             <Field label="Nome"><TInput value={sData.nome} onChange={e=>setSD({...sData,nome:e.target.value})}/></Field>
