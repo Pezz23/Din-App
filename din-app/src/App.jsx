@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.45";
+const APP_VERSION = "1.02.46";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -1977,6 +1977,33 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
   const sedi     = new Set(exams.map(e=>e.sede).filter(Boolean)).size;
   const ini      = initials(instructor?.nome||"", instructor?.cognome||"");
 
+  // stato locale dati personali
+  const [nome,       setNome]      = useState(instructor?.nome||"");
+  const [cognome,    setCognome]   = useState(instructor?.cognome||"");
+  const [citta,      setCitta]     = useState(instructor?.citta||"");
+  const [dal,        setDal]       = useState(instructor?.dal||"");
+  const [tesserino,  setTesserino] = useState(instructor?.data_rilascio_tesserino||"");
+  const [formazione, setFormazione]= useState(instructor?.ultimo_aggiornamento_formazione||"");
+  const [patente,    setPatente]   = useState(instructor?.data_scadenza_patente||"");
+  const [savingAna,  setSavingAna] = useState(false);
+  const [saveAnaErr, setSaveAnaErr]= useState(false);
+
+  const saveAnagrafiche = async () => {
+    if(!nome||!cognome){ setSaveAnaErr(true); return; }
+    setSavingAna(true); setSaveAnaErr(false);
+    const {data, error} = await supabase.from("instructors")
+      .update({
+        nome, cognome, citta, dal: dal||null,
+        data_rilascio_tesserino: tesserino||null,
+        ultimo_aggiornamento_formazione: formazione||null,
+        data_scadenza_patente: patente||null,
+      })
+      .eq("id", instructor.id).select().single();
+    setSavingAna(false);
+    if(error || !data){ setSaveAnaErr(true); return; }
+    if(onUpdateInstructor) onUpdateInstructor(data);
+  };
+
   // stato locale per tariffa e obiettivo
   const [tariffa,    setTariffa]   = useState(instructor?.tariffa_oraria||"");
   const [obiettivo,  setObiettivo] = useState(instructor?.obiettivo_annuale||"");
@@ -1993,6 +2020,20 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
     if(error || !data){ setSaveErr(true); return; }
     if(onUpdateInstructor) onUpdateInstructor(data);
   };
+
+  const DateInput = ({value, onChange}) => (
+    <input type="date" value={value} onChange={onChange}
+      style={{
+        width:"100%",boxSizing:"border-box",
+        background:T.card2,border:`1px solid ${T.border}`,
+        borderRadius:12,padding:"14px 16px",
+        color:T.pri,fontSize:16,outline:"none",
+        appearance:"none",WebkitAppearance:"none",
+      }}
+      onFocus={e=>e.target.style.borderColor=T.blue}
+      onBlur={e=>e.target.style.borderColor=T.border}
+    />
+  );
 
   // certificazione più alta raggiunta
   const careerCert = [...CAREER_TIERS].reverse().find(t=>guideT>=t);
@@ -2046,6 +2087,41 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
               <span style={{display:"flex"}}>{Ico.pin}</span> {instructor.citta}
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Dati Personali */}
+      <div style={{padding:"18px 16px 0"}}>
+        <div style={{fontSize:12,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:12}}>Dati Personali</div>
+        <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"16px"}}>
+          <Field label="Nome *">
+            <TInput value={nome} onChange={e=>setNome(e.target.value)} placeholder="Es. Mario"/>
+          </Field>
+          <Field label="Cognome *">
+            <TInput value={cognome} onChange={e=>setCognome(e.target.value)} placeholder="Es. Rossi"/>
+          </Field>
+          <Field label="Città">
+            <TInput value={citta} onChange={e=>setCitta(e.target.value)} placeholder="Es. Milano"/>
+          </Field>
+          <Field label="Istruttore dal">
+            <DateInput value={dal} onChange={e=>setDal(e.target.value)}/>
+          </Field>
+          <Field label="Data rilascio tesserino">
+            <DateInput value={tesserino} onChange={e=>setTesserino(e.target.value)}/>
+          </Field>
+          <Field label="Ultimo aggiornamento formazione">
+            <DateInput value={formazione} onChange={e=>setFormazione(e.target.value)}/>
+          </Field>
+          <Field label="Data scadenza patente">
+            <DateInput value={patente} onChange={e=>setPatente(e.target.value)}/>
+          </Field>
+          <button onClick={saveAnagrafiche} disabled={savingAna} style={{
+            width:"100%",padding:14,borderRadius:12,border:"none",
+            background:savingAna?T.card2:T.blue,color:savingAna?T.sec:"#fff",
+            fontSize:14,fontWeight:800,cursor:savingAna?"not-allowed":"pointer",
+            letterSpacing:"0.04em",marginTop:4,
+          }}>{savingAna?"Salvataggio...":"SALVA DATI"}</button>
+          {saveAnaErr&&<div style={{marginTop:8,fontSize:12,color:T.red,fontWeight:600,textAlign:"center"}}>Compila nome e cognome · riprova</div>}
         </div>
       </div>
 
