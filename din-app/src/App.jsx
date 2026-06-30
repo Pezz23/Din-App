@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.52";
+const APP_VERSION = "1.02.53";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -3631,6 +3631,8 @@ export default function App() {
     saving.current = true;
     const uid = session.user.id;
     const isEdit = !!editGuide;
+    const todayISO = new Date().toISOString().slice(0,10);
+    const safeStatus = guide.data > todayISO ? "in_programma" : guide.status;
     const payload = {
       instructor_id: uid,
       student_id: guide.sid,
@@ -3640,7 +3642,7 @@ export default function App() {
       luogo: guide.luogo,
       checks: guide.checks,
       nota: guide.nota,
-      status: guide.status,
+      status: safeStatus,
     };
     if(isEdit){
       const {data, error} = await supabase.from("guides")
