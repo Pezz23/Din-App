@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.55";
+const APP_VERSION = "1.02.56";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -1227,17 +1227,18 @@ const ExamsList = ({students, exams, onNewExam, onEditExam}) => {
       </div>
 
       {/* Chip filtro esito */}
-      <div style={{display:"flex",gap:6,margin:"0 16px 10px",overflowX:"auto",paddingBottom:2}}>
+      <div style={{display:"flex",gap:8,margin:"0 16px 10px",overflowX:"auto",paddingBottom:2}}>
         {ESITO_CHIPS.map(chip=>{
           const active = filterEs===chip;
           const col = chip==="PROMOSSO"?T.green:chip==="BOCCIATO"?T.red:chip==="IN PROGRAMMA"?T.orange:chip==="INTERROTTO"?T.blueL:T.blue;
           return (
             <button key={chip} onClick={()=>setFEs(chip)} style={{
-              flexShrink:0,padding:"6px 12px",borderRadius:20,fontSize:11,fontWeight:700,
-              letterSpacing:"0.05em",cursor:"pointer",border:"none",
-              background:active?(chip==="TUTTI"?T.blue:`${col}25`):`${T.card2}`,
-              color:active?(chip==="TUTTI"?"#fff":col):T.sec,
-              outline:active?`1.5px solid ${chip==="TUTTI"?T.blue:col}`:"none",
+              background:active?col:T.card,
+              border:`1px solid ${active?col:T.border}`,
+              color:active?"#fff":T.sec,
+              borderRadius:20,padding:"7px 14px",fontSize:11,fontWeight:700,
+              cursor:"pointer",whiteSpace:"nowrap",letterSpacing:"0.04em",
+              transition:"all .2s",flexShrink:0,
             }}>{chip}</button>
           );
         })}
