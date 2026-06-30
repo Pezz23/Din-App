@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.53";
+const APP_VERSION = "1.02.54";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -1383,7 +1383,6 @@ const NewExam = ({students,guides,onSave,onBack}) => {
 
   const [sSearch, setSS] = useState("");
   const [selId,   setSel] = useState(null);
-  const [sData, setSD] = useState({nome:"",cognome:"",dob:"",tel:"",patente:"B (Auto)",stato:"In corso",note:""});
   const [eData, setED] = useState({data:todayISO,ora:nowTime,sede:"",esito:"",motivo:"",dettaglio:"",note:""});
   const [gpsState, setGps] = useState("idle");
 
@@ -1412,13 +1411,14 @@ const NewExam = ({students,guides,onSave,onBack}) => {
 
   const found = sSearch ? students.filter(s=>(s.nome+" "+s.cognome).toLowerCase().includes(sSearch.toLowerCase())).slice(0,4) : [];
 
-  // numero guide dell'allievo selezionato
+  const selStudent = selId ? students.find(s=>s.id===selId) : null;
   const guideCount = selId ? (guides||[]).filter(g=>g.sid===selId).length : null;
+  const foglioScaduto  = selStudent && selStudent.foglio_rosa_scadenza && selStudent.foglio_rosa_scadenza < todayISO;
+  const foglioMancante = selStudent && !selStudent.foglio_rosa_scadenza;
 
   const pickStudent = s => {
     setSel(s.id);
     setSS(s.nome+" "+s.cognome);
-    setSD({nome:s.nome,cognome:s.cognome,dob:s.dob,tel:s.tel,patente:s.patente,stato:s.stato,note:s.note||""});
     setDrop(false);
   };
 
@@ -1438,12 +1438,12 @@ const NewExam = ({students,guides,onSave,onBack}) => {
   );
 
   const doSave = () => {
-    const exam = {id:Date.now(),sid:selId||Date.now()+1,...eData};
-    onSave(exam, selId?null:{...sData,id:exam.sid});
+    const exam = {id:Date.now(), sid:selId, ...eData};
+    onSave(exam, null);
   };
 
   // validazione minima prima di chiedere conferma
-  const canSave = sData.nome && sData.cognome && eData.esito;
+  const canSave = !!selId && !!eData.esito && !foglioScaduto;
   const isProgramma = eData.esito === "In programma";
   const tryToSave = () => {
     if(!canSave) return;
@@ -1477,14 +1477,11 @@ const NewExam = ({students,guides,onSave,onBack}) => {
               <div style={{display:"flex",gap:8}}>
                 <div style={{flex:1,position:"relative"}}>
                   <input value={sSearch} onChange={e=>{setSS(e.target.value);setSel(null);setDrop(true)}}
-                    placeholder="Cerca o inserisci nome..."
+                    placeholder="Cerca allievo..."
                     style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:10,padding:"11px 14px",color:T.pri,fontSize:14,outline:"none"}}
                     onFocus={e=>{e.target.style.borderColor=T.blue}}
                     onBlur={e=>{e.target.style.borderColor=T.border;setTimeout(()=>setDrop(false),200)}}
                   />
-                </div>
-                <div style={{width:120}}>
-                  <TSelect value={sData.patente} onChange={e=>setSD({...sData,patente:e.target.value})} options={PATENTI}/>
                 </div>
               </div>
               {dropOpen&&found.length>0&&(
@@ -1506,9 +1503,15 @@ const NewExam = ({students,guides,onSave,onBack}) => {
             </div>
           </Field>
 
+          {sSearch && !selId && found.length===0 && (
+            <div style={{marginTop:8,padding:"10px 14px",borderRadius:10,background:`${T.orange}15`,border:`1px solid ${T.orange}40`,fontSize:12,color:T.orange,fontWeight:600}}>
+              Allievo non trovato — aggiungilo prima dalla sezione Allievi.
+            </div>
+          )}
+
           {selId && guideCount!==null && (
             <div style={{
-              margin:"-6px 0 14px",padding:"10px 14px",borderRadius:10,
+              margin:"8px 0 0",padding:"10px 14px",borderRadius:10,
               background:`${T.blue}15`,border:`1px solid ${T.blue}30`,
               display:"flex",alignItems:"center",gap:8,
             }}>
@@ -1517,24 +1520,16 @@ const NewExam = ({students,guides,onSave,onBack}) => {
             </div>
           )}
 
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 12px"}}>
-            <Field label="Nome"><TInput value={sData.nome} onChange={e=>setSD({...sData,nome:e.target.value})}/></Field>
-            <Field label="Cognome"><TInput value={sData.cognome} onChange={e=>setSD({...sData,cognome:e.target.value})}/></Field>
-          </div>
-
-          <Field label="Telefono"><TInput value={sData.tel} onChange={e=>setSD({...sData,tel:e.target.value})}/></Field>
-
-          <Field label="Data di nascita">
-            <input type="date" value={sData.dob} onChange={e=>setSD({...sData,dob:e.target.value})}
-              style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:10,padding:"11px 14px",color:T.pri,fontSize:14,outline:"none",appearance:"none",WebkitAppearance:"none"}}
-              onFocus={e=>e.target.style.borderColor=T.blue}
-              onBlur={e=>e.target.style.borderColor=T.border}
-            />
-          </Field>
-
-          <Field label="Note allievo (facoltative)">
-            <TTextarea value={sData.note} onChange={e=>setSD({...sData,note:e.target.value})} rows={2} placeholder="Note sull'allievo..."/>
-          </Field>
+          {foglioScaduto && (
+            <div style={{marginTop:8,padding:"10px 14px",borderRadius:10,background:`${T.red}15`,border:`1px solid ${T.red}40`,fontSize:12,color:T.red,fontWeight:600}}>
+              Foglio rosa scaduto il {fmtDate(selStudent.foglio_rosa_scadenza)} — prenotazione esame bloccata.
+            </div>
+          )}
+          {foglioMancante && !foglioScaduto && (
+            <div style={{marginTop:8,padding:"10px 14px",borderRadius:10,background:`${T.orange}15`,border:`1px solid ${T.orange}40`,fontSize:12,color:T.orange,fontWeight:600}}>
+              Foglio rosa non registrato — verifica manualmente.
+            </div>
+          )}
         </SectionCard>
 
         {/* DATI ESAME */}
@@ -1648,7 +1643,7 @@ const NewExam = ({students,guides,onSave,onBack}) => {
             </div>
             <div style={{fontSize:17,fontWeight:800,textAlign:"center",marginBottom:8}}>Confermi l'esito?</div>
             <div style={{fontSize:13,color:T.mid,textAlign:"center",lineHeight:1.5,marginBottom:6}}>
-              Stai per registrare l'esame di <b style={{color:T.pri}}>{sData.nome} {sData.cognome}</b> come <b style={{color: eData.esito==="Promosso"?T.green:eData.esito==="Bocciato"?T.red:T.blueL}}>{eData.esito}</b>.
+              Stai per registrare l'esame di <b style={{color:T.pri}}>{selStudent?.nome} {selStudent?.cognome}</b> come <b style={{color: eData.esito==="Promosso"?T.green:eData.esito==="Bocciato"?T.red:T.blueL}}>{eData.esito}</b>.
             </div>
             <div style={{fontSize:12,color:T.orange,textAlign:"center",lineHeight:1.5,marginBottom:22,fontWeight:600}}>
               Una volta salvato, l'esito non sarà più modificabile.
