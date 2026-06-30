@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.54";
+const APP_VERSION = "1.02.55";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -1173,13 +1173,34 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
 
 /* ─── EXAMS LIST (tab Esami) ─────────────────────────────────────────────────── */
 const ExamsList = ({students, exams, onNewExam, onEditExam}) => {
-  const [q, setQ] = useState("");
+  const [q,        setQ]    = useState("");
+  const [filterEs, setFEs]  = useState("TUTTI");
+  const [filterAn, setFAn]  = useState("Tutti");
+  const [filterSe, setFSe]  = useState("Tutte");
+
+  const ESITO_CHIPS = ["TUTTI","IN PROGRAMMA","PROMOSSO","BOCCIATO","INTERROTTO"];
+  const esitoMap = {"IN PROGRAMMA":"In programma","PROMOSSO":"Promosso","BOCCIATO":"Bocciato","INTERROTTO":"Interrotto"};
+
+  // anni presenti negli esami, ordinati decrescenti
+  const anni = ["Tutti", ...Array.from(new Set(exams.map(e=>(e.data||"").slice(0,4)).filter(Boolean))).sort((a,b)=>b-a)];
+  const sedi = ["Tutte", ...SEDI];
+
   const sorted = [...exams].sort((a,b)=>(b.data||"").localeCompare(a.data||""));
   const filtered = sorted.filter(ex=>{
     const st = students.find(s=>s.id===ex.sid);
     const name = st ? (st.nome+" "+st.cognome).toLowerCase() : "";
-    return name.includes(q.toLowerCase());
+    const matchQ  = name.includes(q.toLowerCase());
+    const matchEs = filterEs==="TUTTI" || ex.esito===esitoMap[filterEs];
+    const matchAn = filterAn==="Tutti" || (ex.data||"").slice(0,4)===filterAn;
+    const matchSe = filterSe==="Tutte" || ex.sede===filterSe;
+    return matchQ && matchEs && matchAn && matchSe;
   });
+
+  const selectStyle = {
+    background:T.card2, border:`1px solid ${T.border}`, borderRadius:10,
+    padding:"9px 12px", color:T.mid, fontSize:13, outline:"none",
+    appearance:"none", WebkitAppearance:"none", cursor:"pointer", flex:1,
+  };
 
   return (
     <div style={{padding:"0 0 100px",animation:"fadeUp .35s ease"}}>
@@ -1198,11 +1219,38 @@ const ExamsList = ({students, exams, onNewExam, onEditExam}) => {
       </div>
 
       {/* Search */}
-      <div style={{margin:"0 16px 14px",position:"relative"}}>
+      <div style={{margin:"0 16px 12px",position:"relative"}}>
         <span style={{position:"absolute",left:14,top:"50%",transform:"translateY(-50%)",color:T.sec,display:"flex"}}>{Ico.search}</span>
         <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Cerca per allievo..."
           style={{width:"100%",background:T.card,border:`1px solid ${T.border}`,borderRadius:12,padding:"12px 14px 12px 40px",color:T.pri,fontSize:14,outline:"none"}}
         />
+      </div>
+
+      {/* Chip filtro esito */}
+      <div style={{display:"flex",gap:6,margin:"0 16px 10px",overflowX:"auto",paddingBottom:2}}>
+        {ESITO_CHIPS.map(chip=>{
+          const active = filterEs===chip;
+          const col = chip==="PROMOSSO"?T.green:chip==="BOCCIATO"?T.red:chip==="IN PROGRAMMA"?T.orange:chip==="INTERROTTO"?T.blueL:T.blue;
+          return (
+            <button key={chip} onClick={()=>setFEs(chip)} style={{
+              flexShrink:0,padding:"6px 12px",borderRadius:20,fontSize:11,fontWeight:700,
+              letterSpacing:"0.05em",cursor:"pointer",border:"none",
+              background:active?(chip==="TUTTI"?T.blue:`${col}25`):`${T.card2}`,
+              color:active?(chip==="TUTTI"?"#fff":col):T.sec,
+              outline:active?`1.5px solid ${chip==="TUTTI"?T.blue:col}`:"none",
+            }}>{chip}</button>
+          );
+        })}
+      </div>
+
+      {/* Select anno + sede */}
+      <div style={{display:"flex",gap:8,margin:"0 16px 14px"}}>
+        <select value={filterAn} onChange={e=>setFAn(e.target.value)} style={selectStyle}>
+          {anni.map(a=><option key={a} value={a}>{a==="Tutti"?"Anno: Tutti":a}</option>)}
+        </select>
+        <select value={filterSe} onChange={e=>setFSe(e.target.value)} style={selectStyle}>
+          {sedi.map(s=><option key={s} value={s}>{s==="Tutte"?"Sede: Tutte":s}</option>)}
+        </select>
       </div>
 
       {/* List */}
