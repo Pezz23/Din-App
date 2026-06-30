@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.51";
+const APP_VERSION = "1.02.52";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -3360,10 +3360,10 @@ const DrawerMenu = ({open,onClose,setActive,onLogout}) => (
       <div style={{flex:1}}>
         {[
           {label:"Dashboard",target:"dashboard"},
-          {label:"Allievi",target:"students"},
-          {label:"Esami",target:"exams"},
-          {label:"Guide",target:"guides"},
           {label:"Calendario",target:"calendar"},
+          {label:"Guide",target:"guides"},
+          {label:"Esami",target:"exams"},
+          {label:"Allievi",target:"students"},
           {label:"Statistiche",target:"stats"},
           {label:"Certificazioni",target:"certs"},
           {label:"Il Mio Profilo",target:"profile"},
