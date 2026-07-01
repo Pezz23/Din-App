@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.59";
+const APP_VERSION = "1.02.60";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -1503,6 +1503,8 @@ const NewExam = ({students,guides,onSave,onBack}) => {
     onSave(exam, null);
   };
 
+  const isExamFuture = eData.data > todayISO;
+
   // validazione minima prima di chiedere conferma
   const canSave = !!selId && !!eData.esito && !foglioScaduto;
   const isProgramma = eData.esito === "In programma";
@@ -1599,7 +1601,7 @@ const NewExam = ({students,guides,onSave,onBack}) => {
             <div style={{flex:"0 0 58%"}}>
               <div style={{fontSize:10,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:7}}>Data esame</div>
               <div style={{position:"relative"}}>
-                <input type="date" value={eData.data} onChange={e=>setED({...eData,data:e.target.value})}
+                <input type="date" value={eData.data} onChange={e=>{const d=e.target.value;setED({...eData,data:d,esito:d>todayISO?"In programma":eData.esito});}}
                   style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:10,padding:"11px 10px",color:T.pri,fontSize:13,outline:"none",appearance:"none",WebkitAppearance:"none"}}
                   onFocus={e=>e.target.style.borderColor=T.blue}
                   onBlur={e=>e.target.style.borderColor=T.border}
@@ -1642,10 +1644,15 @@ const NewExam = ({students,guides,onSave,onBack}) => {
           <Field label="Esito">
             <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
               <EsitoBtn val="In programma" color={T.orange} icon="📅" label="IN PROGRAMMA"/>
-              <EsitoBtn val="Promosso"     color={T.green}  icon={Ico.check} label="PROMOSSO"/>
-              <EsitoBtn val="Bocciato"     color={T.red}    icon={Ico.xmark} label="BOCCIATO"/>
-              <EsitoBtn val="Interrotto"   color={T.blue}   icon={Ico.pause} label="INTERROTTO"/>
+              {!isExamFuture && <>
+                <EsitoBtn val="Promosso"   color={T.green}  icon={Ico.check} label="PROMOSSO"/>
+                <EsitoBtn val="Bocciato"   color={T.red}    icon={Ico.xmark} label="BOCCIATO"/>
+                <EsitoBtn val="Interrotto" color={T.blue}   icon={Ico.pause} label="INTERROTTO"/>
+              </>}
             </div>
+            {isExamFuture && (
+              <div style={{marginTop:8,fontSize:11,color:T.sec}}>Per un esame futuro è disponibile solo "In programma".</div>
+            )}
           </Field>
 
           {eData.esito==="Bocciato"&&(
