@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.58";
+const APP_VERSION = "1.02.59";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -1178,6 +1178,7 @@ const ExamsList = ({students, exams, onNewExam, onEditExam}) => {
   const [filterAn, setFAn]  = useState("Tutti");
   const [filterSe, setFSe]  = useState("Tutte");
 
+  const todayISO = new Date().toISOString().slice(0,10);
   const ESITO_CHIPS = ["TUTTI","IN PROGRAMMA","PROMOSSO","BOCCIATO","INTERROTTO"];
   const esitoMap = {"IN PROGRAMMA":"In programma","PROMOSSO":"Promosso","BOCCIATO":"Bocciato","INTERROTTO":"Interrotto"};
 
@@ -1274,7 +1275,7 @@ const ExamsList = ({students, exams, onNewExam, onEditExam}) => {
                   <div style={{fontSize:15,fontWeight:700,color:T.pri}}>{st.nome} {st.cognome}</div>
                   <div style={{fontSize:12,color:T.sec,marginTop:2}}>{fmtDate(ex.data)} · {ex.ora} · {ex.sede}</div>
                 </div>
-                {ex.esito==="In programma" && onEditExam ? (
+                {ex.esito==="In programma" && onEditExam && ex.data <= todayISO ? (
                   <button onClick={e=>{e.stopPropagation();onEditExam(ex);}} style={{
                     background:`${T.orange}20`,border:`1px solid ${T.orange}40`,
                     borderRadius:10,padding:"7px 12px",cursor:"pointer",
@@ -1302,6 +1303,9 @@ const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
   const [note,      setNote]     = useState(exam.note||"");
   const [confirm,   setConfirm]  = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const todayISO = new Date().toISOString().slice(0,10);
+  const isFuture = exam.data > todayISO;
 
   const EsitoBtn = ({val,color,icon,label}) => (
     <button onClick={()=>setEsito(val)} style={{
@@ -1342,15 +1346,21 @@ const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
         </div>
 
         {/* Esito */}
-        <SectionCard icon={Ico.check} title="Esito esame">
-          <div style={{display:"flex",gap:8}}>
-            <EsitoBtn val="Promosso"   color={T.green}  icon={Ico.check} label="PROMOSSO"/>
-            <EsitoBtn val="Bocciato"   color={T.red}    icon={Ico.xmark} label="BOCCIATO"/>
-            <EsitoBtn val="Interrotto" color={T.blue}   icon={Ico.pause} label="INTERROTTO"/>
+        {isFuture ? (
+          <div style={{marginBottom:16,padding:"14px 16px",borderRadius:14,background:`${T.orange}15`,border:`1px solid ${T.orange}40`,fontSize:13,color:T.orange,fontWeight:600,lineHeight:1.6}}>
+            Esame programmato per il {fmtDate(exam.data)}.<br/>L'esito si può inserire solo a partire da quel giorno.
           </div>
-        </SectionCard>
+        ) : (
+          <SectionCard icon={Ico.check} title="Esito esame">
+            <div style={{display:"flex",gap:8}}>
+              <EsitoBtn val="Promosso"   color={T.green}  icon={Ico.check} label="PROMOSSO"/>
+              <EsitoBtn val="Bocciato"   color={T.red}    icon={Ico.xmark} label="BOCCIATO"/>
+              <EsitoBtn val="Interrotto" color={T.blue}   icon={Ico.pause} label="INTERROTTO"/>
+            </div>
+          </SectionCard>
+        )}
 
-        {esito==="Bocciato" && (
+        {!isFuture && esito==="Bocciato" && (
           <SectionCard icon={Ico.clip} title="Motivo bocciatura">
             <TSelect value={motivo} onChange={e=>setMotivo(e.target.value)} options={["",...MOTIVI]}/>
             <div style={{marginTop:10}}>
@@ -1363,19 +1373,21 @@ const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
           <TInput value={note} onChange={e=>setNote(e.target.value)} placeholder="Note aggiuntive..."/>
         </SectionCard>
 
-        {esito==="Bocciato" && !motivo && (
+        {!isFuture && esito==="Bocciato" && !motivo && (
           <div style={{marginBottom:10,padding:"10px 14px",borderRadius:10,background:`${T.red}15`,border:`1px solid ${T.red}40`,fontSize:12,color:T.red,fontWeight:600}}>
             Seleziona il motivo della bocciatura per procedere.
           </div>
         )}
-        <button onClick={()=>{const ok=esito&&(esito!=="Bocciato"||motivo);if(ok)setConfirm(true);}} disabled={!esito||(esito==="Bocciato"&&!motivo)} style={{
-          width:"100%",padding:16,borderRadius:14,border:"none",
-          background:(esito&&(esito!=="Bocciato"||motivo))?T.blue:T.card2,
-          color:(esito&&(esito!=="Bocciato"||motivo))?"#fff":T.sec,
-          fontSize:15,fontWeight:800,cursor:(esito&&(esito!=="Bocciato"||motivo))?"pointer":"not-allowed",
-          boxShadow:(esito&&(esito!=="Bocciato"||motivo))?`0 8px 24px rgba(29,110,245,.35)`:"none",
-          letterSpacing:"0.04em",
-        }}>SALVA ESITO</button>
+        {!isFuture && (
+          <button onClick={()=>{const ok=esito&&(esito!=="Bocciato"||motivo);if(ok)setConfirm(true);}} disabled={!esito||(esito==="Bocciato"&&!motivo)} style={{
+            width:"100%",padding:16,borderRadius:14,border:"none",
+            background:(esito&&(esito!=="Bocciato"||motivo))?T.blue:T.card2,
+            color:(esito&&(esito!=="Bocciato"||motivo))?"#fff":T.sec,
+            fontSize:15,fontWeight:800,cursor:(esito&&(esito!=="Bocciato"||motivo))?"pointer":"not-allowed",
+            boxShadow:(esito&&(esito!=="Bocciato"||motivo))?`0 8px 24px rgba(29,110,245,.35)`:"none",
+            letterSpacing:"0.04em",
+          }}>SALVA ESITO</button>
+        )}
 
         {onDelete && (
           <button onClick={()=>setConfirmDelete(true)} style={{
