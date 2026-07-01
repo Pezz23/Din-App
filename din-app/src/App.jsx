@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.60";
+const APP_VERSION = "1.02.61";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -1506,7 +1506,8 @@ const NewExam = ({students,guides,onSave,onBack}) => {
   const isExamFuture = eData.data > todayISO;
 
   // validazione minima prima di chiedere conferma
-  const canSave = !!selId && !!eData.esito && !foglioScaduto;
+  const motivoOk = eData.esito !== "Bocciato" || (!!eData.motivo && (eData.motivo !== "Altro" || !!eData.dettaglio));
+  const canSave = !!selId && !!eData.esito && !foglioScaduto && motivoOk;
   const isProgramma = eData.esito === "In programma";
   const tryToSave = () => {
     if(!canSave) return;
@@ -1657,12 +1658,28 @@ const NewExam = ({students,guides,onSave,onBack}) => {
 
           {eData.esito==="Bocciato"&&(
             <div style={{animation:"fadeUp .2s ease"}}>
-              <Field label="Motivo bocciatura">
-                <TSelect value={eData.motivo} onChange={e=>setED({...eData,motivo:e.target.value})} options={MOTIVI} placeholder="Seleziona motivo"/>
+              <Field label="Motivo bocciatura *">
+                <TSelect value={eData.motivo} onChange={e=>setED({...eData,motivo:e.target.value,dettaglio:""})} options={MOTIVI} placeholder="Seleziona motivo"/>
               </Field>
-              <Field label="Dettaglio motivo (facoltativo)">
-                <TTextarea value={eData.dettaglio} onChange={e=>setED({...eData,dettaglio:e.target.value})} rows={2} placeholder="Descrivi l'errore specifico..."/>
-              </Field>
+              {eData.motivo==="Altro" ? (
+                <Field label="Descrizione *">
+                  <TTextarea value={eData.dettaglio} onChange={e=>setED({...eData,dettaglio:e.target.value})} rows={2} placeholder="Descrivi il motivo..."/>
+                </Field>
+              ) : (
+                <Field label="Dettaglio (facoltativo)">
+                  <TTextarea value={eData.dettaglio} onChange={e=>setED({...eData,dettaglio:e.target.value})} rows={2} placeholder="Descrivi l'errore specifico..."/>
+                </Field>
+              )}
+              {!eData.motivo && (
+                <div style={{marginTop:4,padding:"8px 12px",borderRadius:10,background:`${T.red}15`,border:`1px solid ${T.red}40`,fontSize:12,color:T.red,fontWeight:600}}>
+                  Seleziona il motivo della bocciatura per procedere.
+                </div>
+              )}
+              {eData.motivo==="Altro" && !eData.dettaglio && (
+                <div style={{marginTop:4,padding:"8px 12px",borderRadius:10,background:`${T.red}15`,border:`1px solid ${T.red}40`,fontSize:12,color:T.red,fontWeight:600}}>
+                  Inserisci una descrizione per il motivo "Altro".
+                </div>
+              )}
             </div>
           )}
 
