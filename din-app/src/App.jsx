@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.57";
+const APP_VERSION = "1.02.58";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -2648,8 +2648,9 @@ const AuthScreen = ({onAuth}) => {
   const [dal,      setDal]     = useState("");
   const [email,    setEmail]   = useState("");
   const [password, setPassword]= useState("");
-  const [loading,  setLoading] = useState(false);
-  const [error,    setError]   = useState(null);
+  const [loading,   setLoading]  = useState(false);
+  const [error,     setError]    = useState(null);
+  const [submitted, setSubmitted]= useState(false);
 
   const handleLogin = async () => {
     if(!email || !password){ setError("Inserisci email e password."); return; }
@@ -2673,6 +2674,7 @@ const AuthScreen = ({onAuth}) => {
   };
 
   const handleRegister = async () => {
+    setSubmitted(true);
     if(!nome || !cognome || !citta || !email || !password){ setError("Compila tutti i campi obbligatori."); return; }
     if(password.length < 6){ setError("La password deve essere almeno 6 caratteri."); return; }
     setLoading(true); setError(null);
@@ -2785,13 +2787,13 @@ const AuthScreen = ({onAuth}) => {
             {mode==="register" && (
               <>
                 <Field label="Nome *">
-                  <TInput value={nome} onChange={e=>setNome(e.target.value)} placeholder="Es. Mario"/>
+                  <TInput value={nome} onChange={e=>setNome(e.target.value)} placeholder="Es. Mario" error={submitted&&!nome}/>
                 </Field>
                 <Field label="Cognome *">
-                  <TInput value={cognome} onChange={e=>setCognome(e.target.value)} placeholder="Es. Rossi"/>
+                  <TInput value={cognome} onChange={e=>setCognome(e.target.value)} placeholder="Es. Rossi" error={submitted&&!cognome}/>
                 </Field>
                 <Field label="Città *">
-                  <TInput value={citta} onChange={e=>setCitta(e.target.value)} placeholder="Es. Milano"/>
+                  <TInput value={citta} onChange={e=>setCitta(e.target.value)} placeholder="Es. Milano" error={submitted&&!citta}/>
                 </Field>
                 <Field label="Istruttore dal">
                   <input type="date" value={dal} onChange={e=>setDal(e.target.value)}
@@ -2809,10 +2811,10 @@ const AuthScreen = ({onAuth}) => {
             )}
 
             <Field label="Email *">
-              <TInput type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="tuaemail@esempio.it"/>
+              <TInput type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="tuaemail@esempio.it" error={mode==="register"&&submitted&&!email}/>
             </Field>
             <Field label="Password *">
-              <TInput type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==="register"?"Minimo 6 caratteri":""}/>
+              <TInput type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==="register"?"Minimo 6 caratteri":""} error={mode==="register"&&submitted&&!password}/>
             </Field>
 
             {error && (
@@ -3508,11 +3510,22 @@ export default function App() {
   },[detailId, students]);
 
   const loadInstructor = async () => {
-    const {data} = await supabase
-      .from("instructors")
-      .select("*")
-      .single();
-    if(data) setInstructor(data);
+    const {data} = await supabase.from("instructors").select("*").single();
+    if(!data) return;
+    // Sincronizza i campi mancanti dai metadata auth (trigger Supabase potrebbe non salvarli tutti)
+    const {data:{user}} = await supabase.auth.getUser();
+    const meta = user?.user_metadata || {};
+    const updates = {};
+    if(!data.citta    && meta.citta)    updates.citta    = meta.citta;
+    if(!data.nome     && meta.nome)     updates.nome     = meta.nome;
+    if(!data.cognome  && meta.cognome)  updates.cognome  = meta.cognome;
+    if(!data.dal      && meta.dal)      updates.dal      = meta.dal;
+    if(Object.keys(updates).length > 0){
+      const {data: updated} = await supabase.from("instructors").update(updates).eq("id", data.id).select().single();
+      setInstructor(updated || data);
+    } else {
+      setInstructor(data);
+    }
   };
 
   const loadData = async () => {
