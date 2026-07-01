@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import * as XLSX from "xlsx";
 import { supabase } from "./supabase";
+import { Analytics } from "@vercel/analytics/react";
 
 /* ─── GLOBAL STYLES ─────────────────────────────────────────────────────────── */
 const G = `
@@ -35,7 +36,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.61";
+const APP_VERSION = "1.02.62";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -3829,6 +3830,7 @@ export default function App() {
 
   return (
     <>
+      <Analytics />
       <style>{G}</style>
       {/* Loading iniziale */}
       {session === undefined && (
