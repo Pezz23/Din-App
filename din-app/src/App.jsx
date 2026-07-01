@@ -35,7 +35,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.56";
+const APP_VERSION = "1.02.57";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -2673,7 +2673,7 @@ const AuthScreen = ({onAuth}) => {
   };
 
   const handleRegister = async () => {
-    if(!nome || !cognome || !email || !password){ setError("Compila tutti i campi obbligatori."); return; }
+    if(!nome || !cognome || !citta || !email || !password){ setError("Compila tutti i campi obbligatori."); return; }
     if(password.length < 6){ setError("La password deve essere almeno 6 caratteri."); return; }
     setLoading(true); setError(null);
     const {error} = await supabase.auth.signUp({
@@ -2790,17 +2790,16 @@ const AuthScreen = ({onAuth}) => {
                 <Field label="Cognome *">
                   <TInput value={cognome} onChange={e=>setCognome(e.target.value)} placeholder="Es. Rossi"/>
                 </Field>
-                <Field label="Città">
+                <Field label="Città *">
                   <TInput value={citta} onChange={e=>setCitta(e.target.value)} placeholder="Es. Milano"/>
                 </Field>
                 <Field label="Istruttore dal">
                   <input type="date" value={dal} onChange={e=>setDal(e.target.value)}
                     style={{
-                      width:"100%",boxSizing:"border-box",
-                      background:T.card2,border:`1px solid ${T.border}`,
+                      width:"100%",background:T.card2,
+                      border:`1px solid ${T.border}`,
                       borderRadius:12,padding:"14px 16px",
                       color:T.pri,fontSize:16,outline:"none",
-                      appearance:"none",WebkitAppearance:"none",
                     }}
                     onFocus={e=>e.target.style.borderColor=T.blue}
                     onBlur={e=>e.target.style.borderColor=T.border}
