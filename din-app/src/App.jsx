@@ -36,7 +36,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.62";
+const APP_VERSION = "1.02.63";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -2687,7 +2687,9 @@ const AuthScreen = ({onAuth}) => {
   const [password, setPassword]= useState("");
   const [loading,   setLoading]  = useState(false);
   const [error,     setError]    = useState(null);
-  const [submitted, setSubmitted]= useState(false);
+  const [submitted,       setSubmitted]      = useState(false);
+  const [privacyAccepted, setPrivacyAccepted]= useState(false);
+  const [showPrivacy,     setShowPrivacy]    = useState(false);
 
   const handleLogin = async () => {
     if(!email || !password){ setError("Inserisci email e password."); return; }
@@ -2713,6 +2715,7 @@ const AuthScreen = ({onAuth}) => {
   const handleRegister = async () => {
     setSubmitted(true);
     if(!nome || !cognome || !citta || !email || !password){ setError("Compila tutti i campi obbligatori."); return; }
+    if(!privacyAccepted){ setError("Devi accettare l'informativa privacy per procedere."); return; }
     if(password.length < 6){ setError("La password deve essere almeno 6 caratteri."); return; }
     setLoading(true); setError(null);
     const {error} = await supabase.auth.signUp({
@@ -2854,6 +2857,22 @@ const AuthScreen = ({onAuth}) => {
               <TInput type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==="register"?"Minimo 6 caratteri":""} error={mode==="register"&&submitted&&!password}/>
             </Field>
 
+            {mode==="register" && (
+              <div style={{display:"flex",alignItems:"flex-start",gap:10,margin:"4px 0 12px"}}>
+                <input type="checkbox" id="privacy-check" checked={privacyAccepted}
+                  onChange={e=>setPrivacyAccepted(e.target.checked)}
+                  style={{marginTop:3,accentColor:T.blue,width:16,height:16,flexShrink:0,cursor:"pointer"}}
+                />
+                <label htmlFor="privacy-check" style={{fontSize:12,color:T.mid,lineHeight:1.5,cursor:"pointer"}}>
+                  Ho letto e accetto l'{" "}
+                  <span onClick={e=>{e.preventDefault();setShowPrivacy(true);}}
+                    style={{color:T.blue,fontWeight:700,textDecoration:"underline",cursor:"pointer"}}>
+                    informativa privacy
+                  </span>
+                </label>
+              </div>
+            )}
+
             {error && (
               <div style={{
                 background:"rgba(239,68,68,.12)",border:"1px solid rgba(239,68,68,.3)",
@@ -2889,6 +2908,45 @@ const AuthScreen = ({onAuth}) => {
       <div style={{marginTop:20,fontSize:11,color:T.sec,textAlign:"center"}}>
         DIN · Drive Instructor Network · v{APP_VERSION}
       </div>
+
+      {/* Modal informativa privacy */}
+      {showPrivacy && (
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.82)",zIndex:300,display:"flex",alignItems:"flex-end",justifyContent:"center",padding:"0 0 0 0"}}>
+          <div style={{width:"100%",maxWidth:480,background:T.surface,borderRadius:"20px 20px 0 0",border:`1px solid ${T.border}`,maxHeight:"88vh",display:"flex",flexDirection:"column",animation:"fadeUp .25s ease"}}>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"16px 20px",borderBottom:`1px solid ${T.border}`,flexShrink:0}}>
+              <div style={{fontSize:14,fontWeight:800,letterSpacing:"0.06em"}}>INFORMATIVA PRIVACY</div>
+              <button onClick={()=>setShowPrivacy(false)} style={{background:"none",border:"none",color:T.sec,fontSize:22,cursor:"pointer",lineHeight:1,padding:4}}>✕</button>
+            </div>
+            <div style={{overflowY:"auto",padding:"20px 20px 32px",fontSize:13,color:T.mid,lineHeight:1.7}}>
+              <p style={{fontSize:11,color:T.sec,marginBottom:16}}>ai sensi del Regolamento UE 2016/679 (GDPR)</p>
+
+              {[
+                {t:"Titolare del trattamento", c:<>DIN – Drive Instructor Network<br/>Email: <span style={{color:T.blueL}}>info@dinitalia.it</span></>},
+                {t:"Dati trattati", c:<>L'applicazione DIN raccoglie e tratta:<ul style={{margin:"8px 0 0 16px",padding:0}}><li><b>Dati dell'istruttore</b>: nome, cognome, città, email, data di inizio attività</li><li><b>Dati degli allievi</b>: inseriti dall'istruttore (nome, cognome, data di nascita, contatto, tipo patente, note)</li><li><b>Dati operativi</b>: guide ed esami registrati nell'esercizio dell'attività professionale</li></ul></>},
+                {t:"Finalità del trattamento", c:<>I dati sono trattati esclusivamente per:<ul style={{margin:"8px 0 0 16px",padding:0}}><li>Gestione del profilo professionale dell'istruttore</li><li>Organizzazione dell'attività didattica (allievi, guide, esami)</li><li>Generazione di report ed esportazioni ad uso professionale</li></ul></>},
+                {t:"Base giuridica", c:"Il trattamento si fonda sul consenso dell'interessato (art. 6, par. 1, lett. a GDPR) e sull'esecuzione del servizio richiesto (art. 6, par. 1, lett. b GDPR)."},
+                {t:"Conservazione dei dati", c:<>I dati sono conservati su server Supabase per tutta la durata dell'utilizzo del servizio. Puoi richiedere la cancellazione del tuo account scrivendo a <span style={{color:T.blueL}}>info@dinitalia.it</span>.</>},
+                {t:"Responsabilità sui dati degli allievi", c:"L'istruttore, inserendo i dati dei propri allievi, assume la responsabilità di aver ottenuto il consenso necessario al loro trattamento ai sensi del GDPR."},
+                {t:"Diritti dell'interessato", c:<>Hai il diritto di accedere ai tuoi dati, correggerli, cancellarli o limitarne il trattamento. Contatta: <span style={{color:T.blueL}}>info@dinitalia.it</span>.</>},
+              ].map(({t,c})=>(
+                <div key={t} style={{marginBottom:16}}>
+                  <div style={{fontSize:11,fontWeight:800,color:T.pri,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:4}}>{t}</div>
+                  <div>{c}</div>
+                </div>
+              ))}
+
+              <p style={{fontSize:11,color:T.sec,marginTop:8}}>Ultimo aggiornamento: luglio 2026</p>
+            </div>
+            <div style={{padding:"12px 20px 24px",flexShrink:0,borderTop:`1px solid ${T.border}`}}>
+              <button onClick={()=>{setPrivacyAccepted(true);setShowPrivacy(false);}} style={{
+                width:"100%",padding:14,borderRadius:12,border:"none",
+                background:T.blue,color:"#fff",fontSize:14,fontWeight:800,
+                cursor:"pointer",letterSpacing:"0.04em",
+              }}>HO LETTO E ACCETTO</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
