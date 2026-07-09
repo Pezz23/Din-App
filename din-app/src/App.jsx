@@ -341,6 +341,70 @@ const DonutChart = ({ data }) => {
    SCREENS
 ═══════════════════════════════════════════════════════════════════════════════ */
 
+/* ─── CONNECTION REQUESTS (richieste autoscuole) ────────────────────────────── */
+const ConnectionRequests = ({instructorId, onLinked}) => {
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading]   = useState(true);
+  const [busyId, setBusyId]     = useState(null);
+
+  const load = async () => {
+    const {data} = await supabase
+      .from("connection_requests")
+      .select("*, driving_schools(nome, citta)")
+      .eq("instructor_id", instructorId)
+      .eq("status", "pending");
+    setRequests(data || []);
+    setLoading(false);
+  };
+
+  useEffect(()=>{ load(); }, [instructorId]);
+
+  const respond = async (req, accept) => {
+    setBusyId(req.id);
+    await supabase.from("connection_requests")
+      .update({status: accept ? "approved" : "rejected", responded_at: new Date().toISOString()})
+      .eq("id", req.id);
+    if(accept){
+      await supabase.from("instructors").update({school_id: req.school_id}).eq("id", instructorId);
+      onLinked && onLinked(req.school_id);
+    }
+    setBusyId(null);
+    load();
+  };
+
+  if(loading || requests.length===0) return null;
+
+  return (
+    <div style={{margin:"0 16px 16px"}}>
+      {requests.map(r=>(
+        <div key={r.id} style={{
+          background:`${T.blue}15`, border:`1px solid ${T.blue}40`,
+          borderRadius:16, padding:"16px", marginBottom:10,
+        }}>
+          <div style={{fontSize:13,fontWeight:700,color:T.pri,marginBottom:4}}>
+            Richiesta di collegamento
+          </div>
+          <div style={{fontSize:13,color:T.mid,marginBottom:14}}>
+            <b style={{color:T.blueL}}>{r.driving_schools?.nome}</b>
+            {r.driving_schools?.citta ? ` · ${r.driving_schools.citta}` : ""} vuole collegarti come istruttore.
+          </div>
+          <div style={{display:"flex",gap:10}}>
+            <button onClick={()=>respond(r,false)} disabled={busyId===r.id} style={{
+              flex:1,padding:12,borderRadius:12,cursor:"pointer",
+              background:"rgba(239,68,68,.12)",border:"1px solid rgba(239,68,68,.3)",
+              color:T.red,fontSize:13,fontWeight:800,
+            }}>Rifiuta</button>
+            <button onClick={()=>respond(r,true)} disabled={busyId===r.id} style={{
+              flex:1,padding:12,borderRadius:12,cursor:"pointer",
+              background:T.blue,border:"none",color:"#fff",fontSize:13,fontWeight:800,
+            }}>{busyId===r.id ? "..." : "Approva"}</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 /* ─── DASHBOARD ──────────────────────────────────────────────────────────────── */
 const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpenStudent,onEditGuide}) => {
   const total    = students.length;
@@ -370,6 +434,7 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpen
   return (
     <div style={{padding:"0 0 100px",animation:"fadeUp .35s ease"}}>
       <ScreenTitle>Dashboard</ScreenTitle>
+      <ConnectionRequests instructorId={instructor?.id} />
 
       {/* Greeting */}
       <div style={{margin:"0 16px 16px",background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"18px"}}>
@@ -3606,16 +3671,16 @@ export default function App() {
   },[detailId, students]);
 
   const loadInstructor = async () => {
-    const {data} = await supabase.from("instructors").select("*").single();
-    if(!data) return;
-    // Sincronizza i campi mancanti dai metadata auth (trigger Supabase potrebbe non salvarli tutti)
-    const {data:{user}} = await supabase.auth.getUser();
-    const meta = user?.user_metadata || {};
-    const updates = {};
-    if(!data.citta    && meta.citta)    updates.citta    = meta.citta;
-    if(!data.nome     && meta.nome)     updates.nome     = meta.nome;
-    if(!data.cognome  && meta.cognome)  updates.cognome  = meta.cognome;
-    if(!data.dal      && meta.dal)      updates.dal      = meta.dal;
+  const {data:{user}} = await supabase.auth.getUser();
+  console.log('AUTH ID:', user.id)
+  const {data} = await supabase.from("instructors").select("*").eq("id", user.id).single();
+  if(!data) return;
+  const meta = user?.user_metadata || {};
+  const updates = {};
+  if(!data.citta    && meta.citta)    updates.citta    = meta.citta;
+  if(!data.nome     && meta.nome)     updates.nome     = meta.nome;
+  if(!data.cognome  && meta.cognome)  updates.cognome  = meta.cognome;
+  if(!data.dal      && meta.dal)      updates.dal      = meta.dal;
     if(Object.keys(updates).length > 0){
       const {data: updated} = await supabase.from("instructors").update(updates).eq("id", data.id).select().single();
       setInstructor(updated || data);
