@@ -37,7 +37,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.64";
+const APP_VERSION = "1.02.65";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -2410,7 +2410,9 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
           </div>
         </div>
 
-        {/* Impostazioni Economiche */}
+        {/* Impostazioni Economiche — nascoste, da riprendere in futuro */}
+        {false && (
+        <div>
         <div style={{fontSize:12,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",margin:"18px 0 12px"}}>Impostazioni Economiche</div>
         <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"16px"}}>
           <Field label="Tariffa oraria (€/h)">
@@ -2445,6 +2447,8 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
           }}>{saving?"Salvataggio...":"SALVA IMPOSTAZIONI"}</button>
           {saveErr&&<div style={{marginTop:8,fontSize:12,color:T.red,fontWeight:600,textAlign:"center"}}>Errore nel salvataggio — riprova</div>}
         </div>
+        </div>
+        )}
       </div>
     </div>
   );
