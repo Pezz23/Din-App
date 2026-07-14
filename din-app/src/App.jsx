@@ -37,7 +37,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.65";
+const APP_VERSION = "1.02.66";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -986,6 +986,7 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
   const [checks, setChecks] = useState(isEdit ? {...editGuide.checks} : {});
   const [nota,   setNota]   = useState(isEdit ? editGuide.nota : "");
   const [status, setStatus] = useState(isEdit ? (editGuide.status||"completata") : null);
+  const [isSaving, setIsSaving] = useState(false);
 
   // GPS solo se nuova guida e luogo vuoto
   useEffect(()=>{
@@ -1022,19 +1023,22 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
 
   const futuraBloccata = status === "completata" && isGuidaFutura();
 
-  const save = () => {
+  const save = async () => {
+    if(isSaving) return;
     if(!selId) { setAllievoErr(true); return; }
-    if(!status) return;
-    if(futuraBloccata) return;
-    onSave({
-      id: isEdit ? editGuide.id : Date.now(),
-      sid: selId,
-      num: guideNum,
-      data, ora, luogo,
-      checks: {...checks},
-      nota: nota.slice(0,50),
-      status,
-    });
+    if(!status || futuraBloccata) return;
+    setIsSaving(true);
+    try {
+      await onSave({
+        id: isEdit ? editGuide.id : Date.now(),
+        sid: selId,
+        num: guideNum,
+        data, ora, luogo,
+        checks: {...checks},
+        nota: nota.slice(0,50),
+        status,
+      });
+    } finally { setIsSaving(false); }
   };
 
   const selStudent = students.find(s=>s.id===selId);
@@ -1215,15 +1219,15 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
         {/* Salva */}
         <div style={{display:"flex",gap:10,marginTop:4}}>
           <button onClick={onBack} style={{flex:1,padding:16,borderRadius:14,cursor:"pointer",background:"rgba(239,68,68,.12)",border:`1px solid rgba(239,68,68,.3)`,color:T.red,fontSize:14,fontWeight:800,letterSpacing:"0.04em"}}>Annulla</button>
-          <button onClick={save} disabled={!status||futuraBloccata} style={{
+          <button onClick={save} disabled={!status||futuraBloccata||isSaving} style={{
             flex:2,padding:16,borderRadius:14,
-            cursor:(!status||futuraBloccata)?"not-allowed":"pointer",
-            background:(!status||futuraBloccata)?T.card2:T.blue,border:"none",
-            color:(!status||futuraBloccata)?T.sec:"#fff",fontSize:14,fontWeight:800,letterSpacing:"0.04em",
-            boxShadow:(!status||futuraBloccata)?"none":`0 6px 24px rgba(29,110,245,.4)`,
+            cursor:(!status||futuraBloccata||isSaving)?"not-allowed":"pointer",
+            background:(!status||futuraBloccata||isSaving)?T.card2:T.blue,border:"none",
+            color:(!status||futuraBloccata||isSaving)?T.sec:"#fff",fontSize:14,fontWeight:800,letterSpacing:"0.04em",
+            boxShadow:(!status||futuraBloccata||isSaving)?"none":`0 6px 24px rgba(29,110,245,.4)`,
             display:"flex",alignItems:"center",justifyContent:"center",gap:8,
           }}>
-            <span style={{display:"flex"}}>{Ico.wheel}</span> {isEdit?"Salva Modifiche":"Salva Guida"}
+            <span style={{display:"flex"}}>{Ico.wheel}</span> {isSaving?"Salvataggio...":(isEdit?"Salva Modifiche":"Salva Guida")}
           </button>
         </div>
         {isEdit && onDelete && (
@@ -1513,6 +1517,7 @@ const NewExam = ({students,guides,onSave,onBack}) => {
   const [selId,   setSel] = useState(null);
   const [eData, setED] = useState({data:todayISO,ora:nowTime,sede:"",esito:"",motivo:"",dettaglio:"",note:""});
   const [gpsState, setGps] = useState("idle");
+  const [isSaving, setIsSaving] = useState(false);
 
   // ─── GPS + reverse geocoding per sede esame ───
   useEffect(()=>{
@@ -1565,9 +1570,13 @@ const NewExam = ({students,guides,onSave,onBack}) => {
     </button>
   );
 
-  const doSave = () => {
-    const exam = {id:Date.now(), sid:selId, ...eData};
-    onSave(exam, null);
+  const doSave = async () => {
+    if(isSaving) return;
+    setIsSaving(true);
+    try {
+      const exam = {id:Date.now(), sid:selId, ...eData};
+      await onSave(exam, null);
+    } finally { setIsSaving(false); }
   };
 
   const isExamFuture = eData.data > todayISO;
@@ -1577,7 +1586,7 @@ const NewExam = ({students,guides,onSave,onBack}) => {
   const canSave = !!selId && !!eData.esito && !foglioScaduto && motivoOk;
   const isProgramma = eData.esito === "In programma";
   const tryToSave = () => {
-    if(!canSave) return;
+    if(!canSave || isSaving) return;
     if(isProgramma) { doSave(); return; } // salva direttamente, nessuna modale
     setConfirm(true);
   };
@@ -1765,14 +1774,14 @@ const NewExam = ({students,guides,onSave,onBack}) => {
           }}>
             <span style={{display:"flex"}}>{Ico.trash}</span> CANCELLA
           </button>
-          <button onClick={tryToSave} style={{
-            flex:2,padding:15,borderRadius:14,cursor:canSave?"pointer":"not-allowed",
-            background:canSave?T.blue:T.card2,border:"none",
-            color:canSave?"#fff":T.sec,fontSize:14,fontWeight:800,letterSpacing:"0.04em",
+          <button onClick={tryToSave} disabled={!canSave||isSaving} style={{
+            flex:2,padding:15,borderRadius:14,cursor:(canSave&&!isSaving)?"pointer":"not-allowed",
+            background:(canSave&&!isSaving)?T.blue:T.card2,border:"none",
+            color:(canSave&&!isSaving)?"#fff":T.sec,fontSize:14,fontWeight:800,letterSpacing:"0.04em",
             display:"flex",alignItems:"center",justifyContent:"center",gap:8,
-            boxShadow:canSave?`0 6px 24px rgba(29,110,245,.4)`:"none",
+            boxShadow:(canSave&&!isSaving)?`0 6px 24px rgba(29,110,245,.4)`:"none",
           }}>
-            <span style={{display:"flex"}}>{Ico.save}</span> SALVA ESAME
+            <span style={{display:"flex"}}>{Ico.save}</span> {isSaving?"Salvataggio...":"SALVA ESAME"}
           </button>
         </div>
       </div>
@@ -1806,10 +1815,10 @@ const NewExam = ({students,guides,onSave,onBack}) => {
                 background:"transparent",border:`1px solid ${T.border}`,
                 color:T.mid,fontSize:14,fontWeight:700,
               }}>Annulla</button>
-              <button onClick={()=>{setConfirm(false);doSave();}} style={{
-                flex:1,padding:14,borderRadius:12,cursor:"pointer",
-                background:T.blue,border:"none",color:"#fff",fontSize:14,fontWeight:800,
-              }}>Conferma</button>
+              <button onClick={()=>{setConfirm(false);doSave();}} disabled={isSaving} style={{
+                flex:1,padding:14,borderRadius:12,cursor:isSaving?"not-allowed":"pointer",
+                background:isSaving?T.card2:T.blue,border:"none",color:isSaving?T.sec:"#fff",fontSize:14,fontWeight:800,
+              }}>{isSaving?"Salvataggio...":"Conferma"}</button>
             </div>
           </div>
         </div>
@@ -3714,6 +3723,8 @@ export default function App() {
   };
 
   const handleSaveExam = async (exam, newSt) => {
+    if(saving.current) return;
+    saving.current = true;
     const uid = session.user.id;
     let studentId = exam.sid;
     if(newSt){
@@ -3736,9 +3747,11 @@ export default function App() {
     if(error || !data){
       const {data: fresh} = await supabase.from("exams").select("*").order("data");
       if(fresh) setExams(fresh.map(r=>({...r,sid:r.student_id})));
+      saving.current = false;
       showToast("Errore nel salvataggio — riprova", T.red);
       return;
     }
+    saving.current = false;
     setExams(p=>[...p,{...data, id:data.id, sid:data.student_id}]);
     setExamOpen(false);
     setActive("exams");
