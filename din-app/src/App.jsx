@@ -37,7 +37,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.66";
+const APP_VERSION = "1.02.69";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -1508,7 +1508,7 @@ const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
 };
 
 /* ─── NEW EXAM ───────────────────────────────────────────────────────────────── */
-const NewExam = ({students,guides,onSave,onBack}) => {
+const NewExam = ({students,guides,exams,onSave,onBack}) => {
   const now = new Date();
   const todayISO = now.toISOString().slice(0,10);
   const nowTime  = now.toTimeString().slice(0,5);
@@ -1548,6 +1548,7 @@ const NewExam = ({students,guides,onSave,onBack}) => {
   const guideCount = selId ? (guides||[]).filter(g=>g.sid===selId).length : null;
   const foglioScaduto  = selStudent && selStudent.foglio_rosa_scadenza && selStudent.foglio_rosa_scadenza < todayISO;
   const foglioMancante = selStudent && !selStudent.foglio_rosa_scadenza;
+  const existingExam   = selId ? (exams||[]).find(e=>e.sid===selId && e.esito==="In programma") : null;
 
   const pickStudent = s => {
     setSel(s.id);
@@ -1583,7 +1584,7 @@ const NewExam = ({students,guides,onSave,onBack}) => {
 
   // validazione minima prima di chiedere conferma
   const motivoOk = eData.esito !== "Bocciato" || (!!eData.motivo && (eData.motivo !== "Altro" || !!eData.dettaglio));
-  const canSave = !!selId && !!eData.esito && !foglioScaduto && motivoOk;
+  const canSave = !!selId && !!eData.esito && !foglioScaduto && !existingExam && motivoOk;
   const isProgramma = eData.esito === "In programma";
   const tryToSave = () => {
     if(!canSave || isSaving) return;
@@ -1660,12 +1661,17 @@ const NewExam = ({students,guides,onSave,onBack}) => {
             </div>
           )}
 
-          {foglioScaduto && (
+          {existingExam && (
+            <div style={{marginTop:8,padding:"10px 14px",borderRadius:10,background:`${T.red}15`,border:`1px solid ${T.red}40`,fontSize:12,color:T.red,fontWeight:600}}>
+              Esame già in programma per il {fmtDate(existingExam.data)}{existingExam.sede ? ` a ${existingExam.sede}` : ""} — inserisci l'esito prima di crearne uno nuovo.
+            </div>
+          )}
+          {!existingExam && foglioScaduto && (
             <div style={{marginTop:8,padding:"10px 14px",borderRadius:10,background:`${T.red}15`,border:`1px solid ${T.red}40`,fontSize:12,color:T.red,fontWeight:600}}>
               Foglio rosa scaduto il {fmtDate(selStudent.foglio_rosa_scadenza)} — prenotazione esame bloccata.
             </div>
           )}
-          {foglioMancante && !foglioScaduto && (
+          {!existingExam && foglioMancante && !foglioScaduto && (
             <div style={{marginTop:8,padding:"10px 14px",borderRadius:10,background:`${T.orange}15`,border:`1px solid ${T.orange}40`,fontSize:12,color:T.orange,fontWeight:600}}>
               Foglio rosa non registrato — verifica manualmente.
             </div>
@@ -3085,8 +3091,12 @@ const LegalProtection = ({onBack}) => (
 
 /* ─── EXPORT (resoconto esami CSV) ──────────────────────────────────────────── */
 const ExportData = ({students, exams, guides, instructor, onBack}) => {
-  const [period, setPeriod] = useState(30);
-  const [type,   setType]   = useState("entrambi"); // esami | guide | entrambi
+  const [period,           setPeriod]           = useState(30);
+  const [type,             setType]             = useState("entrambi"); // esami | guide | entrambi
+  const [excludeProgramma, setExcludeProgramma] = useState(true);
+  const todayISO = new Date().toISOString().slice(0,10);
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo,   setDateTo]   = useState(todayISO);
   const PERIODS = [
     {v:7,   l:"Ultimi 7 giorni"},
     {v:15,  l:"Ultimi 15 giorni"},
@@ -3095,18 +3105,26 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
     {v:90,  l:"Ultimi 90 giorni"},
     {v:365, l:"Ultimo anno"},
     {v:0,   l:"Tutto lo storico"},
+    {v:-1,  l:"Intervallo personalizzato"},
   ];
+
+  const isCustom = period === -1;
 
   // filtra per periodo
   const now = new Date();
-  const limit = period>0 ? new Date(now.getTime() - period*24*60*60*1000) : null;
+  const limit = (!isCustom && period>0) ? new Date(now.getTime() - period*24*60*60*1000) : null;
   const inPeriod = (d) => {
     if(!d) return false;
+    if(isCustom){
+      if(dateFrom && d < dateFrom) return false;
+      if(dateTo   && d > dateTo)   return false;
+      return true;
+    }
     if(!limit) return true;
     return new Date(d) >= limit;
   };
-  const examsFiltered  = exams.filter(e=>inPeriod(e.data)).sort((a,b)=>(a.data||"").localeCompare(b.data||""));
-  const guidesFiltered = (guides||[]).filter(g=>inPeriod(g.data)).sort((a,b)=>(a.data||"").localeCompare(b.data||""));
+  const examsFiltered  = exams.filter(e=>inPeriod(e.data) && !(excludeProgramma && e.esito==="In programma")).sort((a,b)=>(a.data||"").localeCompare(b.data||""));
+  const guidesFiltered = (guides||[]).filter(g=>inPeriod(g.data) && !(excludeProgramma && g.status==="in_programma")).sort((a,b)=>(a.data||"").localeCompare(b.data||""));
 
   const prom  = examsFiltered.filter(e=>e.esito==="Promosso").length;
   const bocc  = examsFiltered.filter(e=>e.esito==="Bocciato").length;
@@ -3160,7 +3178,9 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
 
   const download = () => {
     const wb = XLSX.utils.book_new();
-    const periodLabel = PERIODS.find(p=>p.v===period)?.l || "";
+    const periodLabel = isCustom
+      ? `Dal ${dateFrom||"—"} al ${dateTo||"—"}`
+      : (PERIODS.find(p=>p.v===period)?.l || "");
     const today = new Date().toLocaleString("it-IT");
 
     // ─── Foglio Esami ───
@@ -3225,6 +3245,8 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
     type==="esami" ? examsFiltered.length :
     type==="guide" ? guidesFiltered.length :
     examsFiltered.length + guidesFiltered.length;
+  const customInvalid = isCustom && (!dateFrom || !dateTo);
+  const canDownload = recordCount > 0 && !customInvalid;
 
   return (
     <div style={{padding:"0 0 100px",animation:"fadeUp .35s ease"}}>
@@ -3278,8 +3300,46 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
                 {period===p.v && <span style={{color:T.blue,display:"flex"}}>{Ico.check}</span>}
               </div>
             ))}
+            {isCustom && (
+              <div style={{display:"flex",gap:10,marginTop:4}}>
+                <div style={{flex:1}}>
+                  <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.06em",textTransform:"uppercase",marginBottom:6}}>Da</div>
+                  <input type="date" value={dateFrom} onChange={e=>setDateFrom(e.target.value)}
+                    style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:10,padding:"11px 12px",color:T.pri,fontSize:14,outline:"none"}}/>
+                </div>
+                <div style={{flex:1}}>
+                  <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.06em",textTransform:"uppercase",marginBottom:6}}>A</div>
+                  <input type="date" value={dateTo} onChange={e=>setDateTo(e.target.value)}
+                    style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:10,padding:"11px 12px",color:T.pri,fontSize:14,outline:"none"}}/>
+                </div>
+              </div>
+            )}
           </div>
         </SectionCard>
+
+        {/* Toggle In programma */}
+        <div onClick={()=>setExcludeProgramma(p=>!p)} style={{
+          display:"flex",alignItems:"center",justifyContent:"space-between",
+          background:T.card,border:`1px solid ${T.border}`,borderRadius:14,
+          padding:"14px 16px",marginBottom:12,cursor:"pointer",
+        }}>
+          <div>
+            <div style={{fontSize:14,fontWeight:700,color:T.pri}}>Escludi "In programma"</div>
+            <div style={{fontSize:11,color:T.sec,marginTop:2}}>Guide e esami non ancora svolti</div>
+          </div>
+          <div style={{
+            width:44,height:24,borderRadius:12,
+            background:excludeProgramma?T.blue:T.card2,
+            border:`1px solid ${excludeProgramma?T.blue:T.border}`,
+            position:"relative",transition:"background .2s",flexShrink:0,
+          }}>
+            <div style={{
+              position:"absolute",top:3,left:excludeProgramma?22:3,
+              width:16,height:16,borderRadius:"50%",background:"#fff",
+              transition:"left .2s",boxShadow:"0 1px 4px rgba(0,0,0,.3)",
+            }}/>
+          </div>
+        </div>
 
         {/* Anteprima dinamica */}
         <SectionCard icon={Ico.chart} title="Anteprima">
@@ -3318,19 +3378,24 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
         </SectionCard>
 
         {/* Download */}
-        <button onClick={download} disabled={recordCount===0} style={{
+        <button onClick={download} disabled={!canDownload} style={{
           width:"100%",padding:17,borderRadius:14,
-          background: recordCount>0 ? T.blue : T.card2,
+          background: canDownload ? T.blue : T.card2,
           border:"none",
-          color: recordCount>0 ? "#fff" : T.sec,
-          fontSize:15,fontWeight:800,cursor: recordCount>0 ? "pointer" : "not-allowed",
+          color: canDownload ? "#fff" : T.sec,
+          fontSize:15,fontWeight:800,cursor: canDownload ? "pointer" : "not-allowed",
           display:"flex",alignItems:"center",justifyContent:"center",gap:10,
-          boxShadow: recordCount>0 ? `0 8px 24px rgba(29,110,245,.4)` : "none",
+          boxShadow: canDownload ? `0 8px 24px rgba(29,110,245,.4)` : "none",
           letterSpacing:"0.04em",
         }}>
           <span style={{display:"flex"}}>{Ico.save}</span> SCARICA RESOCONTO
         </button>
-        {recordCount===0 && (
+        {customInvalid && (
+          <div style={{textAlign:"center",fontSize:12,color:T.orange,marginTop:10,fontWeight:600}}>
+            Seleziona una data di inizio e di fine per procedere
+          </div>
+        )}
+        {!customInvalid && recordCount===0 && (
           <div style={{textAlign:"center",fontSize:12,color:T.sec,marginTop:10}}>
             Nessun dato nel periodo selezionato
           </div>
@@ -3945,7 +4010,7 @@ export default function App() {
     if(editStudent) return <NewStudent editStudent={editStudent} onSave={handleUpdateStudent} onBack={()=>setEditStudent(null)} onDelete={handleDeleteStudent}/>;
     if(editExam)    return <EditExam exam={editExam} students={students} onSave={handleUpdateExam} onBack={()=>setEditExam(null)} onDelete={handleDeleteExam}/>;
     if(guideOpen)   return <NewGuide students={students} guides={guides} onSave={handleSaveGuide} onBack={closeGuide} presetStudentId={guidePreset} editGuide={editGuide} onDelete={handleDeleteGuide}/>;
-    if(examOpen)    return <NewExam students={students} guides={guides} onSave={handleSaveExam} onBack={()=>setExamOpen(false)}/>;
+    if(examOpen)    return <NewExam students={students} guides={guides} exams={exams} onSave={handleSaveExam} onBack={()=>setExamOpen(false)}/>;
     if(studentOpen) return <NewStudent onSave={handleSaveStudent} onBack={()=>setStudentOpen(false)}/>;
     if(detailId){
       const st = students.find(s=>s.id===detailId);
