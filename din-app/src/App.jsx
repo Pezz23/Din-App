@@ -37,7 +37,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.69";
+const APP_VERSION = "1.02.70";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -487,7 +487,7 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpen
                   </div>
                   <div onClick={()=>onOpenStudent&&onOpenStudent(st.id)} style={{flex:1,minWidth:0,cursor:"pointer"}}>
                     <div style={{display:"flex",alignItems:"baseline",gap:8}}>
-                      <div style={{fontSize:14,fontWeight:700,color:T.pri}}>{st.nome} {st.cognome}</div>
+                      <div style={{fontSize:14,fontWeight:700,color:T.pri}}>{st.cognome} {st.nome}</div>
                       <div style={{fontSize:11,color:T.blueL,fontWeight:600,whiteSpace:"nowrap"}}>{numGuide} guide</div>
                     </div>
                     <div style={{fontSize:12,color:T.sec,marginTop:3}}>
@@ -541,7 +541,7 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpen
                 >
                   <Avatar nome={st.nome} cognome={st.cognome} id={st.id} size={40}/>
                   <div style={{flex:1,minWidth:0}}>
-                    <div style={{fontSize:14,fontWeight:700,color:T.pri}}>{st.nome} {st.cognome}</div>
+                    <div style={{fontSize:14,fontWeight:700,color:T.pri}}>{st.cognome} {st.nome}</div>
                     <div style={{fontSize:12,color:T.sec,marginTop:3}}>
                       {oraFmt} · {e.sede||"—"}
                     </div>
@@ -570,7 +570,7 @@ const StudentsList = ({students, setStudents, onNewStudent, onOpenStudent}) => {
   const FILTERS = ["TUTTI","IN CORSO","ESAME","PROMOSSI","BOCCIATI"];
 
   const filtered = students.filter(s=>{
-    const name = (s.nome+" "+s.cognome).toLowerCase();
+    const name = (s.cognome+" "+s.nome).toLowerCase();
     const matchQ = name.includes(q.toLowerCase());
     const matchF =
       filter==="TUTTI"    ? true :
@@ -579,7 +579,7 @@ const StudentsList = ({students, setStudents, onNewStudent, onOpenStudent}) => {
       filter==="PROMOSSI" ? s.stato==="Promosso" :
       filter==="BOCCIATI" ? s.stato==="Bocciato" : true;
     return matchQ && matchF;
-  });
+  }).sort((a,b)=>a.cognome.localeCompare(b.cognome,"it"));
 
   return (
     <div style={{padding:"0 0 100px",animation:"fadeUp .35s ease"}}>
@@ -634,7 +634,7 @@ const StudentsList = ({students, setStudents, onNewStudent, onOpenStudent}) => {
               onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
               <Avatar nome={s.nome} cognome={s.cognome} id={s.id} size={44}/>
               <div style={{flex:1,minWidth:0}}>
-                <div style={{fontSize:15,fontWeight:700,color:T.pri}}>{s.nome} {s.cognome}</div>
+                <div style={{fontSize:15,fontWeight:700,color:T.pri}}>{s.cognome} {s.nome}</div>
                 <div style={{fontSize:12,color:T.sec,marginTop:2}}>{fmtDate(s.dob)} · {s.patente}</div>
               </div>
               <StatoBadge stato={s.stato}/>
@@ -754,7 +754,7 @@ const StudentDetail = ({student, guides, exams, onBack, onNewGuide, onEdit, onSe
         <div style={{background:`linear-gradient(180deg,rgba(29,110,245,.15) 0%,${T.bg} 100%)`,padding:"24px 20px 20px",display:"flex",alignItems:"center",gap:16,borderBottom:`1px solid ${T.border}`}}>
           <Avatar nome={student.nome} cognome={student.cognome} id={student.id} size={64}/>
           <div>
-            <div style={{fontSize:20,fontWeight:800,color:T.pri}}>{student.nome} {student.cognome}</div>
+            <div style={{fontSize:20,fontWeight:800,color:T.pri}}>{student.cognome} {student.nome}</div>
             <div style={{fontSize:13,color:T.sec,marginTop:3}}>{fmtDate(student.dob)} · {student.patente}</div>
             {student.tel && <div style={{fontSize:13,color:T.sec,marginTop:2}}>📞 {student.tel}</div>}
             {student.foglio_rosa_scadenza && (
@@ -883,7 +883,7 @@ const GuidesList = ({students, guides, onNewGuide, onEditGuide}) => {
   const sorted = [...guides].sort((a,b)=>(b.data||"").localeCompare(a.data||""));
   const filtered = sorted.filter(g=>{
     const st = students.find(s=>s.id===g.sid);
-    const name = st ? (st.nome+" "+st.cognome).toLowerCase() : "";
+    const name = st ? (st.cognome+" "+st.nome).toLowerCase() : "";
     return name.includes(q.toLowerCase()) || (g.luogo||"").toLowerCase().includes(q.toLowerCase());
   });
 
@@ -926,7 +926,7 @@ const GuidesList = ({students, guides, onNewGuide, onEditGuide}) => {
               <div style={{padding:"14px 16px",display:"flex",alignItems:"center",gap:12}}>
                 <Avatar nome={st.nome} cognome={st.cognome} id={st.id} size={44}/>
                 <div style={{flex:1,minWidth:0}}>
-                  <div style={{fontSize:15,fontWeight:700,color:T.pri}}>{st.nome} {st.cognome}</div>
+                  <div style={{fontSize:15,fontWeight:700,color:T.pri}}>{st.cognome} {st.nome}</div>
                   <div style={{fontSize:12,color:T.sec,marginTop:2}}>
                     {fmtDate(g.data)} · {g.ora} · {g.luogo||"—"}
                   </div>
@@ -975,7 +975,7 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
   const [sSearch, setSS]  = useState(()=>{
     const sid = isEdit ? editGuide.sid : presetStudentId;
     const s = students.find(x=>x.id===sid);
-    return s ? s.nome+" "+s.cognome : "";
+    return s ? s.cognome+" "+s.nome : "";
   });
   const [dropOpen,setDrop]= useState(false);
   const [allievoErr, setAllievoErr] = useState(false);
@@ -1010,7 +1010,7 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
     );
   }, []);
 
-  const found = sSearch && !selId ? students.filter(s=>(s.nome+" "+s.cognome).toLowerCase().includes(sSearch.toLowerCase())).slice(0,4) : [];
+  const found = sSearch && !selId ? students.filter(s=>(s.cognome+" "+s.nome).toLowerCase().includes(sSearch.toLowerCase())).slice(0,4) : [];
   const guideNum = isEdit ? editGuide.num : (selId ? guides.filter(g=>g.sid===selId).length + 1 : 1);
   const toggle = voce => setChecks(c=>({...c,[voce]:!c[voce]}));
 
@@ -1069,12 +1069,12 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
                 {dropOpen&&found.length>0&&(
                   <div style={{position:"absolute",top:"100%",left:0,right:0,zIndex:20,background:T.surface,border:`1px solid ${T.border}`,borderRadius:10,marginTop:4,overflow:"hidden"}}>
                     {found.map(s=>(
-                      <div key={s.id} onMouseDown={()=>{setSel(s.id);setSS(s.nome+" "+s.cognome);setDrop(false);setAllievoErr(false)}}
+                      <div key={s.id} onMouseDown={()=>{setSel(s.id);setSS(s.cognome+" "+s.nome);setDrop(false);setAllievoErr(false)}}
                         style={{padding:"11px 14px",cursor:"pointer",display:"flex",alignItems:"center",gap:10,borderBottom:`1px solid ${T.border}`}}
                         onMouseEnter={e=>e.currentTarget.style.background=T.card}
                         onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
                         <Avatar nome={s.nome} cognome={s.cognome} id={s.id} size={32}/>
-                        <div><div style={{fontSize:13,fontWeight:600}}>{s.nome} {s.cognome}</div><div style={{fontSize:11,color:T.sec}}>{s.patente}</div></div>
+                        <div><div style={{fontSize:13,fontWeight:600}}>{s.cognome} {s.nome}</div><div style={{fontSize:11,color:T.sec}}>{s.patente}</div></div>
                       </div>
                     ))}
                   </div>
@@ -1091,7 +1091,7 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
             <div style={{display:"flex",alignItems:"center",gap:12,padding:"4px 0"}}>
               <Avatar nome={selStudent.nome} cognome={selStudent.cognome} id={selStudent.id} size={44}/>
               <div style={{flex:1}}>
-                <div style={{fontSize:15,fontWeight:700}}>{selStudent.nome} {selStudent.cognome}</div>
+                <div style={{fontSize:15,fontWeight:700}}>{selStudent.cognome} {selStudent.nome}</div>
                 <div style={{fontSize:12,color:T.blueL,fontWeight:600,marginTop:2}}>Guida n° {guideNum}</div>
               </div>
             </div>
@@ -1260,7 +1260,7 @@ const ExamsList = ({students, exams, onNewExam, onEditExam}) => {
   const sorted = [...exams].sort((a,b)=>(b.data||"").localeCompare(a.data||""));
   const filtered = sorted.filter(ex=>{
     const st = students.find(s=>s.id===ex.sid);
-    const name = st ? (st.nome+" "+st.cognome).toLowerCase() : "";
+    const name = st ? (st.cognome+" "+st.nome).toLowerCase() : "";
     const matchQ  = name.includes(q.toLowerCase());
     const matchEs = filterEs==="TUTTI" || ex.esito===esitoMap[filterEs];
     const matchAn = filterAn==="Tutti" || (ex.data||"").slice(0,4)===filterAn;
@@ -1339,11 +1339,12 @@ const ExamsList = ({students, exams, onNewExam, onEditExam}) => {
           return (
             <div key={ex.id}>
               <div style={{padding:"15px 16px",display:"flex",alignItems:"center",gap:12,cursor:"pointer"}}
+                onClick={ex.esito==="In programma" && ex.data > todayISO && onEditExam ? ()=>onEditExam(ex) : undefined}
                 onMouseEnter={e=>e.currentTarget.style.background=T.card2}
                 onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
                 <Avatar nome={st.nome} cognome={st.cognome} id={st.id} size={44}/>
                 <div style={{flex:1,minWidth:0}}>
-                  <div style={{fontSize:15,fontWeight:700,color:T.pri}}>{st.nome} {st.cognome}</div>
+                  <div style={{fontSize:15,fontWeight:700,color:T.pri}}>{st.cognome} {st.nome}</div>
                   <div style={{fontSize:12,color:T.sec,marginTop:2}}>{fmtDate(ex.data)} · {ex.ora} · {ex.sede}</div>
                 </div>
                 {ex.esito==="In programma" && onEditExam && ex.data <= todayISO ? (
@@ -1352,6 +1353,10 @@ const ExamsList = ({students, exams, onNewExam, onEditExam}) => {
                     borderRadius:10,padding:"7px 12px",cursor:"pointer",
                     color:T.orange,fontSize:12,fontWeight:700,whiteSpace:"nowrap",
                   }}>Inserisci esito</button>
+                ) : ex.esito==="In programma" && ex.data > todayISO ? (
+                  <span style={{fontSize:12,fontWeight:700,color:T.blue,display:"flex",alignItems:"center",gap:4}}>
+                    {ex.esito} {Ico.chevR}
+                  </span>
                 ) : (
                   <span style={{fontSize:13,fontWeight:700,color:cfg.c}}>{ex.esito||"—"}</span>
                 )}
@@ -1412,7 +1417,7 @@ const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
         {/* Riepilogo esame */}
         <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:16,marginBottom:16}}>
           <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:10}}>Esame in programma</div>
-          <div style={{fontSize:16,fontWeight:800,color:T.pri}}>{st.nome} {st.cognome}</div>
+          <div style={{fontSize:16,fontWeight:800,color:T.pri}}>{st.cognome} {st.nome}</div>
           <div style={{fontSize:13,color:T.sec,marginTop:4}}>{fmtDate(exam.data)} · {exam.ora} · {exam.sede}</div>
         </div>
 
@@ -1475,7 +1480,7 @@ const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
           <div style={{width:"100%",maxWidth:360,background:T.surface,borderRadius:20,border:`1px solid ${T.border}`,padding:"24px 22px",animation:"fadeUp .2s ease"}}>
             <div style={{fontSize:17,fontWeight:800,textAlign:"center",marginBottom:8}}>Eliminare questo esame?</div>
             <div style={{fontSize:13,color:T.mid,textAlign:"center",lineHeight:1.5,marginBottom:22}}>
-              L'esame in programma di <b style={{color:T.pri}}>{st.nome} {st.cognome}</b> del <b style={{color:T.pri}}>{fmtDate(exam.data)}</b> verrà eliminato. L'azione non è reversibile.
+              L'esame in programma di <b style={{color:T.pri}}>{st.cognome} {st.nome}</b> del <b style={{color:T.pri}}>{fmtDate(exam.data)}</b> verrà eliminato. L'azione non è reversibile.
             </div>
             <div style={{display:"flex",gap:10}}>
               <button onClick={()=>setConfirmDelete(false)} style={{flex:1,padding:14,borderRadius:12,cursor:"pointer",background:"transparent",border:`1px solid ${T.border}`,color:T.mid,fontSize:14,fontWeight:700}}>Annulla</button>
@@ -1491,7 +1496,7 @@ const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
           <div style={{width:"100%",maxWidth:360,background:T.surface,borderRadius:20,border:`1px solid ${T.border}`,padding:"24px 22px",animation:"fadeUp .2s ease"}}>
             <div style={{fontSize:17,fontWeight:800,textAlign:"center",marginBottom:8}}>Confermi l'esito?</div>
             <div style={{fontSize:13,color:T.mid,textAlign:"center",lineHeight:1.5,marginBottom:6}}>
-              Stai per registrare l'esame di <b style={{color:T.pri}}>{st.nome} {st.cognome}</b> come <b style={{color:esito==="Promosso"?T.green:esito==="Bocciato"?T.red:T.blueL}}>{esito}</b>.
+              Stai per registrare l'esame di <b style={{color:T.pri}}>{st.cognome} {st.nome}</b> come <b style={{color:esito==="Promosso"?T.green:esito==="Bocciato"?T.red:T.blueL}}>{esito}</b>.
             </div>
             <div style={{fontSize:12,color:T.orange,textAlign:"center",lineHeight:1.5,marginBottom:22,fontWeight:600}}>
               Una volta salvato, l'esito non sarà più modificabile.
@@ -1542,7 +1547,7 @@ const NewExam = ({students,guides,exams,onSave,onBack}) => {
   const [dropOpen,setDrop] = useState(false);
   const [confirm, setConfirm] = useState(false);
 
-  const found = sSearch ? students.filter(s=>(s.nome+" "+s.cognome).toLowerCase().includes(sSearch.toLowerCase())).slice(0,4) : [];
+  const found = sSearch ? students.filter(s=>(s.cognome+" "+s.nome).toLowerCase().includes(sSearch.toLowerCase())).slice(0,4) : [];
 
   const selStudent = selId ? students.find(s=>s.id===selId) : null;
   const guideCount = selId ? (guides||[]).filter(g=>g.sid===selId).length : null;
@@ -1552,7 +1557,7 @@ const NewExam = ({students,guides,exams,onSave,onBack}) => {
 
   const pickStudent = s => {
     setSel(s.id);
-    setSS(s.nome+" "+s.cognome);
+    setSS(s.cognome+" "+s.nome);
     setDrop(false);
   };
 
@@ -1636,7 +1641,7 @@ const NewExam = ({students,guides,exams,onSave,onBack}) => {
                       onMouseEnter={e=>e.currentTarget.style.background=T.card}
                       onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
                       <Avatar nome={s.nome} cognome={s.cognome} id={s.id} size={30}/>
-                      <div><div style={{fontSize:13,fontWeight:600}}>{s.nome} {s.cognome}</div><div style={{fontSize:11,color:T.sec}}>{fmtDate(s.dob)}</div></div>
+                      <div><div style={{fontSize:13,fontWeight:600}}>{s.cognome} {s.nome}</div><div style={{fontSize:11,color:T.sec}}>{fmtDate(s.dob)}</div></div>
                     </div>
                   ))}
                 </div>
@@ -1810,7 +1815,7 @@ const NewExam = ({students,guides,exams,onSave,onBack}) => {
             </div>
             <div style={{fontSize:17,fontWeight:800,textAlign:"center",marginBottom:8}}>Confermi l'esito?</div>
             <div style={{fontSize:13,color:T.mid,textAlign:"center",lineHeight:1.5,marginBottom:6}}>
-              Stai per registrare l'esame di <b style={{color:T.pri}}>{selStudent?.nome} {selStudent?.cognome}</b> come <b style={{color: eData.esito==="Promosso"?T.green:eData.esito==="Bocciato"?T.red:T.blueL}}>{eData.esito}</b>.
+              Stai per registrare l'esame di <b style={{color:T.pri}}>{selStudent?.cognome} {selStudent?.nome}</b> come <b style={{color: eData.esito==="Promosso"?T.green:eData.esito==="Bocciato"?T.red:T.blueL}}>{eData.esito}</b>.
             </div>
             <div style={{fontSize:12,color:T.orange,textAlign:"center",lineHeight:1.5,marginBottom:22,fontWeight:600}}>
               Una volta salvato, l'esito non sarà più modificabile.
@@ -2503,14 +2508,14 @@ const Calendar = ({students, guides, exams, onBack, onNewGuide, onNewExam}) => {
       evs.push({
         type:"guida",
         color: isProgrammed ? T.orange : T.blueL,
-        label:`${isProgrammed?"📅":"✅"} Guida — ${st?st.nome+" "+st.cognome:""}`,
+        label:`${isProgrammed?"📅":"✅"} Guida — ${st?st.cognome+" "+st.nome:""}`,
         ora:g.ora, id:g.id,
       });
     });
     exams.filter(e=>e.data===iso).forEach(e=>{
       const st = students.find(s=>s.id===e.sid);
       const col = e.esito==="Promosso"?T.green:e.esito==="Bocciato"?T.red:T.blueL;
-      evs.push({type:"esame", color:col, label:`Esame — ${st?st.nome+" "+st.cognome:""}`, ora:e.ora, id:e.id});
+      evs.push({type:"esame", color:col, label:`Esame — ${st?st.cognome+" "+st.nome:""}`, ora:e.ora, id:e.id});
     });
     notes.filter(n=>n.date===iso).forEach(n=>{
       evs.push({type:"nota", color:T.orange, label:n.title, ora:"", id:n.id});
