@@ -254,15 +254,16 @@ const Field = ({label,children}) => (
   </div>
 );
 
-const TInput = ({value,onChange,type="text",placeholder="",icon,error}) => (
+const TInput = ({value,onChange,type="text",placeholder="",icon,error,disabled}) => (
   <div style={{position:"relative"}}>
     {icon&&<span style={{position:"absolute",left:14,top:"50%",transform:"translateY(-50%)",color:T.sec,display:"flex"}}>{icon}</span>}
-    <input type={type} value={value} onChange={onChange} placeholder={placeholder}
+    <input type={type} value={value} onChange={onChange} placeholder={placeholder} disabled={disabled}
       style={{
-        width:"100%",background:T.card2,
+        width:"100%",background:disabled?T.card:T.card2,
         border:`1px solid ${error?"rgba(239,68,68,.5)":T.border}`,
         borderRadius:12,padding:`14px ${icon?"42px":"16px"} 14px 16px`,
-        color:T.pri,fontSize:16,outline:"none",
+        color:disabled?T.sec:T.pri,fontSize:16,outline:"none",
+        opacity:disabled?0.7:1,
       }}
       onFocus={e=>{e.target.style.borderColor=T.blue}}
       onBlur={e=>{e.target.style.borderColor=error?"rgba(239,68,68,.5)":T.border}}
@@ -2767,13 +2768,13 @@ const ResetPassword = ({onDone, showToast}) => {
 };
 
 /* ─── AUTH SCREEN ────────────────────────────────────────────────────────────── */
-const AuthScreen = ({onAuth}) => {
-  const [mode,     setMode]    = useState("login"); // login | register | forgot
+const AuthScreen = ({onAuth, inviteEmail}) => {
+  const [mode,     setMode]    = useState(inviteEmail ? "register" : "login"); // login | register | forgot
   const [nome,     setNome]    = useState("");
   const [cognome,  setCognome] = useState("");
   const [citta,    setCitta]   = useState("");
   const [dal,      setDal]     = useState("");
-  const [email,    setEmail]   = useState("");
+  const [email,    setEmail]   = useState(inviteEmail || "");
   const [password, setPassword]= useState("");
   const [loading,   setLoading]  = useState(false);
   const [error,     setError]    = useState(null);
@@ -2941,7 +2942,8 @@ const AuthScreen = ({onAuth}) => {
             )}
 
             <Field label="Email *">
-              <TInput type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="tuaemail@esempio.it" error={mode==="register"&&submitted&&!email}/>
+              <TInput type="email" value={email} onChange={e=>!inviteEmail && setEmail(e.target.value)} placeholder="tuaemail@esempio.it" error={mode==="register"&&submitted&&!email} disabled={!!inviteEmail}/>
+              {inviteEmail && <div style={{fontSize:11,color:T.sec,marginTop:6}}>Email precompilata dall'invito ricevuto.</div>}
             </Field>
             <Field label="Password *">
               <TInput type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==="register"?"Minimo 6 caratteri":""} error={mode==="register"&&submitted&&!password}/>
@@ -3701,6 +3703,12 @@ export default function App() {
   const [showResetPassword, setShowResetPassword] = useState(false);
   const [pendingBocciato,   setPendingBocciato]  = useState(null); // studentId in attesa di scelta stato
 
+  const [inviteEmail] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get("invite_email");
+    return raw ? decodeURIComponent(raw) : null;
+  });
+
   // ─── Sessione Supabase ───
   useEffect(()=>{
     supabase.auth.getSession().then(({data:{session}})=>{
@@ -3753,23 +3761,50 @@ export default function App() {
     }
   },[detailId, students]);
 
+  const linkPendingInvites = async (instructorId, email) => {
+    const { data: invites } = await supabase
+      .from("instructor_invites")
+      .select("*")
+      .eq("status", "pending")
+      .ilike("email", email);
+    if(!invites || invites.length===0) return;
+    for(const inv of invites){
+      const { data: existing } = await supabase
+        .from("connection_requests")
+        .select("id")
+        .eq("school_id", inv.school_id)
+        .eq("instructor_id", instructorId)
+        .maybeSingle();
+      if(!existing){
+        await supabase.from("connection_requests").insert({
+          school_id: inv.school_id,
+          instructor_id: instructorId,
+          status: "pending",
+        });
+      }
+      await supabase.from("instructor_invites")
+        .update({status:"accepted"})
+        .eq("id", inv.id);
+    }
+  };
+
   const loadInstructor = async () => {
-  const {data:{user}} = await supabase.auth.getUser();
-  console.log('AUTH ID:', user.id)
-  const {data} = await supabase.from("instructors").select("*").eq("id", user.id).single();
-  if(!data) return;
-  const meta = user?.user_metadata || {};
-  const updates = {};
-  if(!data.citta    && meta.citta)    updates.citta    = meta.citta;
-  if(!data.nome     && meta.nome)     updates.nome     = meta.nome;
-  if(!data.cognome  && meta.cognome)  updates.cognome  = meta.cognome;
-  if(!data.dal      && meta.dal)      updates.dal      = meta.dal;
+    const {data:{user}} = await supabase.auth.getUser();
+    const {data} = await supabase.from("instructors").select("*").eq("id", user.id).single();
+    if(!data) return;
+    const meta = user?.user_metadata || {};
+    const updates = {};
+    if(!data.citta    && meta.citta)    updates.citta    = meta.citta;
+    if(!data.nome     && meta.nome)     updates.nome     = meta.nome;
+    if(!data.cognome  && meta.cognome)  updates.cognome  = meta.cognome;
+    if(!data.dal      && meta.dal)      updates.dal      = meta.dal;
+    let finalInstructor = data;
     if(Object.keys(updates).length > 0){
       const {data: updated} = await supabase.from("instructors").update(updates).eq("id", data.id).select().single();
-      setInstructor(updated || data);
-    } else {
-      setInstructor(data);
+      finalInstructor = updated || data;
     }
+    setInstructor(finalInstructor);
+    linkPendingInvites(finalInstructor.id, user.email);
   };
 
   const loadData = async () => {
@@ -4053,7 +4088,7 @@ export default function App() {
       {/* Non autenticato */}
       {session === null && (
         <div className="auth-scroll" style={{background:T.bg}}>
-          <AuthScreen/>
+          <AuthScreen inviteEmail={inviteEmail}/>
         </div>
       )}
       {/* Reset password da link email */}
