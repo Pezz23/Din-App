@@ -343,7 +343,7 @@ const DonutChart = ({ data }) => {
 ═══════════════════════════════════════════════════════════════════════════════ */
 
 /* ─── CONNECTION REQUESTS (richieste autoscuole) ────────────────────────────── */
-const ConnectionRequests = ({instructorId, onLinked}) => {
+const ConnectionRequests = ({instructorId, onLinked, refreshKey}) => {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading]   = useState(true);
   const [busyId, setBusyId]     = useState(null);
@@ -358,7 +358,7 @@ const ConnectionRequests = ({instructorId, onLinked}) => {
     setLoading(false);
   };
 
-  useEffect(()=>{ load(); }, [instructorId]);
+  useEffect(()=>{ load(); }, [instructorId, refreshKey]);
 
   const respond = async (req, accept) => {
     setBusyId(req.id);
@@ -407,7 +407,7 @@ const ConnectionRequests = ({instructorId, onLinked}) => {
 };
 
 /* ─── DASHBOARD ──────────────────────────────────────────────────────────────── */
-const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpenStudent,onEditGuide}) => {
+const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpenStudent,onEditGuide,requestsRefreshKey}) => {
   const total    = students.length;
   const conclusi = exams.filter(e=>e.esito==="Promosso"||e.esito==="Bocciato");
   const prom     = exams.filter(e=>e.esito==="Promosso").length;
@@ -435,7 +435,7 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpen
   return (
     <div style={{padding:"0 0 100px",animation:"fadeUp .35s ease"}}>
       <ScreenTitle>Dashboard</ScreenTitle>
-      <ConnectionRequests instructorId={instructor?.id} />
+      <ConnectionRequests instructorId={instructor?.id} refreshKey={requestsRefreshKey} />
 
       {/* Greeting */}
       <div style={{margin:"0 16px 16px",background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"18px"}}>
@@ -2768,10 +2768,10 @@ const ResetPassword = ({onDone, showToast}) => {
 };
 
 /* ─── AUTH SCREEN ────────────────────────────────────────────────────────────── */
-const AuthScreen = ({onAuth, inviteEmail}) => {
+const AuthScreen = ({onAuth, inviteEmail, inviteNome: prefillNome, inviteCognome: prefillCognome}) => {
   const [mode,     setMode]    = useState(inviteEmail ? "register" : "login"); // login | register | forgot
-  const [nome,     setNome]    = useState("");
-  const [cognome,  setCognome] = useState("");
+  const [nome,     setNome]    = useState(prefillNome || "");
+  const [cognome,  setCognome] = useState(prefillCognome || "");
   const [citta,    setCitta]   = useState("");
   const [dal,      setDal]     = useState("");
   const [email,    setEmail]   = useState(inviteEmail || "");
@@ -3702,11 +3702,20 @@ export default function App() {
   const [showInstall,       setShowInstall]      = useState(()=>!localStorage.getItem("din_onboarding_done"));
   const [showResetPassword, setShowResetPassword] = useState(false);
   const [pendingBocciato,   setPendingBocciato]  = useState(null); // studentId in attesa di scelta stato
+  const [requestsRefreshKey, setRequestsRefreshKey] = useState(0);
 
   const [inviteEmail] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const raw = params.get("invite_email");
     return raw ? decodeURIComponent(raw) : null;
+  });
+  const [inviteNome] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("invite_nome") || "";
+  });
+  const [inviteCognome] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("invite_cognome") || "";
   });
 
   // ─── Sessione Supabase ───
@@ -3786,6 +3795,7 @@ export default function App() {
         .update({status:"accepted"})
         .eq("id", inv.id);
     }
+    setRequestsRefreshKey(k => k + 1);
   };
 
   const loadInstructor = async () => {
@@ -4057,7 +4067,7 @@ export default function App() {
       if(st) return <StudentDetail student={st} guides={guides} exams={exams} onBack={()=>setDetailId(null)} onNewGuide={openNewGuide} onEdit={setEditStudent} onSetInterrotto={()=>handleSetStato(st.id,"Interrotto")}/>;
     }
     switch(active){
-      case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId} onEditGuide={openEditGuide}/>;
+      case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId} onEditGuide={openEditGuide} requestsRefreshKey={requestsRefreshKey}/>;
       case "students":  return <StudentsList students={students} setStudents={setStudents} onNewStudent={()=>setStudentOpen(true)} onOpenStudent={setDetailId}/>;
       case "exams":     return <ExamsList students={students} exams={exams} onNewExam={()=>setExamOpen(true)} onEditExam={setEditExam}/>;
       case "guides":    return <GuidesList students={students} guides={guides} onNewGuide={openNewGuide} onEditGuide={openEditGuide}/>;
@@ -4070,7 +4080,7 @@ export default function App() {
       case "export":    return <ExportData students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")}/>;
       case "install":   return <OnboardingInstall onBack={()=>setActive("more")}/>;
       case "guide":     return <UserGuide onBack={()=>setActive("more")}/>;
-      default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId} onEditGuide={openEditGuide}/>;
+      default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId} onEditGuide={openEditGuide} requestsRefreshKey={requestsRefreshKey}/>;
     }
   };
 
@@ -4088,7 +4098,7 @@ export default function App() {
       {/* Non autenticato */}
       {session === null && (
         <div className="auth-scroll" style={{background:T.bg}}>
-          <AuthScreen inviteEmail={inviteEmail}/>
+          <AuthScreen inviteEmail={inviteEmail} inviteNome={inviteNome} inviteCognome={inviteCognome}/>
         </div>
       )}
       {/* Reset password da link email */}
