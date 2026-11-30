@@ -1,0 +1,117 @@
+# DIN — Stato del progetto
+
+> Aggiornato al: 2026-11-30 · Versione app: **1.02.70** (in produzione su `app.dinitalia.it`, Vercel)
+> Regole di lavoro e architettura: [CLAUDE.md](CLAUDE.md)
+
+---
+
+## Situazione generale (analisi 2026-11-30)
+
+- App online e funzionante; build locale OK; il locale è allineato a `origin/main` (pull del commit `9a3ad98`).
+- Daniele Benzi **non lavora più sul progetto**: Mattia è l'unico sviluppatore.
+- Utenti in crescita → priorità a stabilità, integrità dei dati e privacy prima di nuove feature.
+
+---
+
+## Lotti di produzione
+
+Ogni lotto è un rilascio separato: modifica → test di Mattia in `npm run dev` → `npm run build` → commit → push.
+Dentro un lotto si procede **un fix alla volta**. Testare solo con un **account istruttore di prova** (`npm run dev` usa il DB di produzione).
+
+### Lotto 0 — Messa in sicurezza repo e accessi (nessun impatto sull'app)
+- [ ] 0.1 Togliere `din-app/node_modules` dal tracking git (`git rm -r --cached`), i file restano sul disco
+- [ ] 0.2 Togliere `din-app/.env` dal tracking e aggiungere `.env` a `.gitignore`
+- [ ] 0.3 Rimuovere il workflow GitHub Pages inutilizzato (`.github/workflows/deploy.yml`) e `din-app/public/CNAME`: il dominio punta a Vercel
+- [ ] 0.4 **(Mattia, manuale)** Revocare gli accessi di Daniele: collaboratore GitHub, team Vercel, progetto Supabase. Se aveva accesso a Supabase, valutare la rotazione delle chiavi
+- [ ] 0.5 **(Mattia, manuale)** Eseguire nel SQL Editor di Supabase e mandare il risultato a Claude:
+  ```sql
+  select tablename, rowsecurity from pg_tables where schemaname='public';
+  select tablename, policyname, cmd, qual, with_check from pg_policies where schemaname='public';
+  select instructor_id, count(*) from guides   group by 1 order by 2 desc limit 5;
+  select instructor_id, count(*) from students group by 1 order by 2 desc limit 5;
+  select instructor_id, count(*) from exams    group by 1 order by 2 desc limit 5;
+  ```
+- [ ] 0.6 **(Mattia, manuale)** Verificare il piano Supabase e i backup (giornalieri / ripristino a un momento preciso)
+
+### Lotto 1 — Limite 1000 righe · v1.02.71 · 🔴 urgente
+Problema: `loadData()` e i refetch `fresh` in `handleSaveExam`, `handleSaveStudent`, `handleUpdateStudent` e nel salvataggio delle guide leggono senza paginazione. Oltre le 1000 righe PostgREST tronca, e le guide **più recenti** spariscono senza avviso (sono ordinate dalla più vecchia).
+- [ ] 1.1 Helper `fetchAll(query)` che legge a blocchi di 1000 con `.range()`
+- [ ] 1.2 Usarlo in `loadData()` e in tutti i refetch `fresh`
+- Test: login con l'account di prova → dashboard, liste e conteggi identici a prima; creare/modificare guida, esame e allievo
+
+### Lotto 2 — Schermo bianco in caso di errore · v1.02.72
+- [ ] 2.1 Componente `ErrorBoundary` attorno ad `<App/>`: messaggio in italiano + pulsante "Ricarica"
+- Test: forzare temporaneamente un errore in dev → appare il messaggio, non lo schermo bianco
+
+### Lotto 3 — Scritture senza controllo errori · v1.02.73+ (un fix per versione)
+Stesso schema del bug storico `handleUpdate*`: la UI si aggiorna anche se Supabase rifiuta la scrittura.
+- [ ] 3.1 `handleSetStato`: controllare `error` prima di `setStudents`
+- [ ] 3.2 `handleSaveExam`: update `stato:"Prenotato"` dell'allievo senza controllo
+- [ ] 3.3 Registrazione esito: update `stato:"Promosso"` dell'allievo senza controllo
+- [ ] 3.4 `ConnectionRequests.respond`: controllare entrambe le scritture e mostrare un errore; non collegare la scuola se l'aggiornamento della richiesta fallisce
+- [ ] 3.5 `linkPendingInvites`: gestire gli errori (ora fallisce in silenzio)
+- [ ] 3.6 Audit finale di tutti gli handler `handle*` rimasti
+
+### Lotto 4 — Sicurezza connessioni autoscuola · dipende dall'esito di 0.5
+- [ ] 4.1 L'istruttore scrive da solo `instructors.school_id`: se la RLS lo permette liberamente, potrebbe collegarsi a qualsiasi autoscuola. Soluzione possibile: funzione SQL / trigger che accetta `school_id` solo se esiste una `connection_requests` approvata
+- [ ] 4.2 `linkPendingInvites` usa `ilike` sull'email: i caratteri `_` e `%` fanno da jolly → usare un confronto esatto su email normalizzata (minuscolo)
+- [ ] 4.3 Verificare che le policy di `instructor_invites` mostrino all'istruttore solo gli inviti con la sua email
+
+### Lotto 5 — Performance · v1.02.7x
+- [ ] 5.1 Caricare `xlsx` solo al momento dell'export (`import()` dinamico): il JS iniziale passa da circa 800 kB a meno
+- [ ] 5.2 Aggiornamento minore di `@supabase/supabase-js` (2.110 → 2.120), dopo i lotti 1–3
+- Nota: la vulnerabilità di `xlsx` segnalata da `npm audit` riguarda la lettura di file; l'app li scrive soltanto, quindi non è sfruttabile
+
+### Lotto 6 — Processo (dopo i lotti 1–3)
+- [ ] 6.1 Lavorare su branch → anteprima Vercel → merge su `main` solo dopo il test
+- [ ] 6.2 Valutare un progetto Supabase di staging, per non testare sul DB di produzione
+
+---
+
+## In standby (non riprendere senza richiesta esplicita)
+
+### Card "Attività Economica" (Dashboard)
+- Causa standby: async in IIFE inline bloccava lo state React
+- Infrastruttura pronta: `tariffa_oraria`, `obiettivo_annuale`, `last_reset` su `instructors`
+- Sezione nascosta in `Profile` con `{false && (...)}`
+- Domande aperte: 1) donut chart per l'obiettivo annuale o versione semplificata? 2) tasto "Reset" nella card o nel Profilo?
+
+### Vademecum istruttore nella guida
+- Riquadro collassabile in `NewGuide` con linee guida per l'istruttore; contenuto da definire
+
+### Anonimizzazione dati allievi (GDPR)
+- Dopo X mesi da Promosso/Interrotto, sostituire i dati personali con "Allievo X"
+- Domande aperte: trigger (manuale/automatico?), periodo, stati, campi da anonimizzare
+
+### LegalProtection
+- Pagina WIP per la tutela legale degli istruttori (non privacy); scope da definire
+
+---
+
+## To-do prodotto (dopo i lotti)
+
+- [ ] **UI connessioni autoscuola↔istruttore**: `ConnectionRequests` (approva/rifiuta in Dashboard) esiste già. Manca una vista delle connessioni attive / scollegamento. Il lato autoscuola che crea gli inviti non è in questo repo: chiarire dove vive ora che Daniele è uscito
+- [ ] **Feedback utenti**: form nell'app → tabella `feedback` Supabase → esportabile
+- [ ] **Informativa privacy**: aggiungere il CF di Davide Figini quando disponibile
+- [ ] **`bell` in `Ico`**: tenere per notifiche future (es. scadenza foglio rosa)
+
+---
+
+## Fatto (storico recente)
+
+- [x] Flusso invito autoscuola: `?invite_email` / `invite_nome` / `invite_cognome` pre-compilano la registrazione; `linkPendingInvites` crea `connection_requests` al login; refresh automatico delle richieste (commit Daniele 23/07 e 27/07)
+- [x] StudentsList: ordine alfabetico per cognome; display "Cognome Nome" ovunque (v1.02.70)
+- [x] ExamsList: esami futuri "In programma" tappabili → EditExam per eliminazione (v1.02.70)
+- [x] Export: "Intervallo personalizzato" e toggle "Escludi In programma" (v1.02.68-69)
+- [x] Warning esame duplicato in `NewExam` (v1.02.67)
+- [x] Doppio salvataggio: guard `saving.current` + `isSaving` locale (v1.02.66)
+- [x] AuthScreen: città obbligatoria, informativa privacy con checkbox
+- [x] Vercel Web Analytics; `user-select: none`; impostazioni economiche nascoste nel Profile
+- [x] Dashboard "Esami Prog." + modifica guida inline; status futuro "in_programma"; motivo bocciatura obbligatorio; filtri avanzati ExamsList
+
+---
+
+## Note operative
+
+- Vercel Analytics: attivare il toggle su Vercel Dashboard → progetto → Analytics (se non già fatto)
+- Quando nasce la società, aggiornare il titolare nell'informativa privacy
