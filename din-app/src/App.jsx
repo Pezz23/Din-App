@@ -37,7 +37,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.02.70";
+const APP_VERSION = "1.02.71";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
@@ -3681,6 +3681,47 @@ const DrawerMenu = ({open,onClose,setActive,onLogout}) => (
   </>
 );
 
+/* ─── AVVISO (banner informativo) ────────────────────────────────────────────── */
+// Per un nuovo avviso: cambiare `id` (così ricompare anche a chi ha scelto "Non mostrare più").
+// Per toglierlo: AVVISO = null.
+const AVVISO = {
+  id: "aggiornamenti-2026-12",
+  testo: "Stiamo migliorando DIN: nei prossimi giorni arriveranno aggiornamenti. L'app resta sempre utilizzabile. Se noti qualcosa di strano, ricarica la pagina o scrivici.",
+};
+
+const AvvisoBanner = () => {
+  const keyMai    = AVVISO ? `din_avviso_mai_${AVVISO.id}` : null;
+  const keySess   = AVVISO ? `din_avviso_chiuso_${AVVISO.id}` : null;
+  const [visibile, setVisibile] = useState(()=>{
+    if(!AVVISO) return false;
+    try { return !localStorage.getItem(keyMai) && !sessionStorage.getItem(keySess); }
+    catch { return true; }
+  });
+  if(!visibile) return null;
+  const chiudi = () => { try { sessionStorage.setItem(keySess,"1"); } catch {} setVisibile(false); };
+  const mai    = () => { try { localStorage.setItem(keyMai,"1"); } catch {} setVisibile(false); };
+  return (
+    <div style={{
+      margin:"8px 16px 4px",padding:"12px 14px",borderRadius:14,
+      background:`${T.blue}15`,border:`1px solid ${T.blue}40`,
+      display:"flex",gap:10,alignItems:"flex-start",flexShrink:0,
+    }}>
+      <div style={{fontSize:16,lineHeight:1.3}}>🔧</div>
+      <div style={{flex:1,minWidth:0}}>
+        <div style={{fontSize:12.5,color:T.mid,lineHeight:1.5}}>{AVVISO.testo}</div>
+        <button onClick={mai} style={{
+          marginTop:8,padding:0,background:"none",border:"none",cursor:"pointer",
+          color:T.blueL,fontSize:12,fontWeight:700,
+        }}>Non mostrare più</button>
+      </div>
+      <button onClick={chiudi} aria-label="Chiudi avviso" style={{
+        background:"none",border:"none",cursor:"pointer",color:T.sec,
+        fontSize:18,lineHeight:1,padding:"0 2px",
+      }}>×</button>
+    </div>
+  );
+};
+
 /* ─── ROOT ───────────────────────────────────────────────────────────────────── */
 export default function App() {
   const [session,     setSession]    = useState(undefined); // undefined=loading, null=no auth
@@ -4124,6 +4165,7 @@ export default function App() {
       {session && !showResetPassword && !showInstall && (
         <div style={{maxWidth:430,margin:"0 auto",height:"100vh",background:T.bg,position:"relative",display:"flex",flexDirection:"column"}}>
           <Header onMenu={()=>setDrawer(true)} initials={initials(instructor?.nome||"", instructor?.cognome||"")}/>
+          <AvvisoBanner/>
           <div style={{flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch"}}>
             {renderScreen()}
           </div>

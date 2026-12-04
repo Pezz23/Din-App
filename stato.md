@@ -5,6 +5,16 @@
 
 ---
 
+## Ecosistema
+
+| Progetto | Repo | Dominio | Hosting |
+|---|---|---|---|
+| Landing | condiviso (ex Daniele) | www.dinitalia.it | Vercel |
+| App istruttori | `Pezz23/Din-App` (questo) | app.dinitalia.it | Vercel (rollback istantaneo) |
+| App autoscuole | `Pezz23/DIN-Autoscuole` (`~/Desktop/CW/Github/DIN-Autoscuole`) | autoscuola.dinitalia.it | GitHub Pages (rollback = revert + redeploy) |
+
+Le due app condividono **lo stesso progetto Supabase**: ogni modifica a DB/RLS va testata su entrambe.
+
 ## Situazione generale (analisi 2026-11-30)
 
 - App online e funzionante; build locale OK; il locale è allineato a `origin/main` (pull del commit `9a3ad98`).
@@ -18,11 +28,18 @@
 Ogni lotto è un rilascio separato: modifica → test di Mattia in `npm run dev` → `npm run build` → commit → push.
 Dentro un lotto si procede **un fix alla volta**. Testare solo con un **account istruttore di prova** (`npm run dev` usa il DB di produzione).
 
+### Lotto A — Avviso aggiornamenti in entrambe le app · din-app v1.02.71
+- [x] A.1 din-app: `AvvisoBanner` sotto l'header (costante `AVVISO` in App.jsx) — X = chiude fino alla prossima apertura, "Non mostrare più" = permanente (localStorage)
+- [x] A.2 DIN-Autoscuole: `src/components/AvvisoBanner.jsx` in cima a `<main>`
+- [ ] A.3 Test di Mattia in `npm run dev` su entrambe → commit → push serale
+- Per togliere/cambiare l'avviso: modificare `AVVISO` (cambiare `id` per un nuovo messaggio) in entrambe le app + deploy
+
 ### Lotto 0 — Messa in sicurezza repo e accessi (nessun impatto sull'app)
 - [ ] 0.1 Togliere `din-app/node_modules` dal tracking git (`git rm -r --cached`), i file restano sul disco
+- [ ] 0.1b **DIN-Autoscuole, PRIMA di qualsiasi pulizia lì**: `@supabase/supabase-js` è dichiarata solo nel `package.json` di root e la build funziona grazie a `node_modules` di root committata → aggiungerla a `din-autoscuole/package.json`, poi togliere `node_modules` di root dal tracking
 - [ ] 0.2 Togliere `din-app/.env` dal tracking e aggiungere `.env` a `.gitignore`
 - [ ] 0.3 Rimuovere il workflow GitHub Pages inutilizzato (`.github/workflows/deploy.yml`) e `din-app/public/CNAME`: il dominio punta a Vercel
-- [ ] 0.4 **(Mattia, manuale)** Revocare gli accessi di Daniele: collaboratore GitHub, team Vercel, progetto Supabase. Se aveva accesso a Supabase, valutare la rotazione delle chiavi
+- [ ] 0.4 **(Mattia, manuale)** Revocare gli accessi di Daniele: ✅ Supabase (rimosso) · ⬜ GitHub `Din-App` · ⬜ GitHub `DIN-Autoscuole` · ⬜ Vercel · ⬜ landing (progetto condiviso). Valutare rotazione chiavi Supabase (coordinata su entrambe le app)
 - [ ] 0.5 **(Mattia, manuale)** Eseguire nel SQL Editor di Supabase e mandare il risultato a Claude:
   ```sql
   select tablename, rowsecurity from pg_tables where schemaname='public';
@@ -33,17 +50,17 @@ Dentro un lotto si procede **un fix alla volta**. Testare solo con un **account 
   ```
 - [ ] 0.6 **(Mattia, manuale)** Verificare il piano Supabase e i backup (giornalieri / ripristino a un momento preciso)
 
-### Lotto 1 — Limite 1000 righe · v1.02.71 · 🔴 urgente
+### Lotto 1 — Limite 1000 righe · v1.02.72 · 🔴 urgente
 Problema: `loadData()` e i refetch `fresh` in `handleSaveExam`, `handleSaveStudent`, `handleUpdateStudent` e nel salvataggio delle guide leggono senza paginazione. Oltre le 1000 righe PostgREST tronca, e le guide **più recenti** spariscono senza avviso (sono ordinate dalla più vecchia).
 - [ ] 1.1 Helper `fetchAll(query)` che legge a blocchi di 1000 con `.range()`
 - [ ] 1.2 Usarlo in `loadData()` e in tutti i refetch `fresh`
 - Test: login con l'account di prova → dashboard, liste e conteggi identici a prima; creare/modificare guida, esame e allievo
 
-### Lotto 2 — Schermo bianco in caso di errore · v1.02.72
+### Lotto 2 — Schermo bianco in caso di errore · v1.02.73
 - [ ] 2.1 Componente `ErrorBoundary` attorno ad `<App/>`: messaggio in italiano + pulsante "Ricarica"
 - Test: forzare temporaneamente un errore in dev → appare il messaggio, non lo schermo bianco
 
-### Lotto 3 — Scritture senza controllo errori · v1.02.73+ (un fix per versione)
+### Lotto 3 — Scritture senza controllo errori · v1.02.74+ (un fix per versione)
 Stesso schema del bug storico `handleUpdate*`: la UI si aggiorna anche se Supabase rifiuta la scrittura.
 - [ ] 3.1 `handleSetStato`: controllare `error` prima di `setStudents`
 - [ ] 3.2 `handleSaveExam`: update `stato:"Prenotato"` dell'allievo senza controllo
