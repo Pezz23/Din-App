@@ -4,7 +4,27 @@ PWA mobile-first per istruttori di guida in Italia: gestione allievi, guide (lez
 
 - Produzione: https://app.dinitalia.it (Vercel, regione fra1)
 - Repo: `Pezz23/Din-App` — unico sviluppatore: Mattia (Pezz23)
-- Stato, to-do e lotti di lavoro: [stato.md](stato.md) — **leggerlo a inizio sessione e aggiornarlo a fine lavoro**
+- Utenti reali: ~10–15 istruttori (dic 2026), in crescita
+- Stato, to-do e lotti di lavoro: [stato.md](stato.md) — **a inizio sessione leggere la sezione "▶ Ripresa sessione"; a fine lavoro aggiornarla**
+
+## Ecosistema DIN (3 repo, dominio dinitalia.it)
+
+| Progetto | Percorso locale | Dominio | Hosting |
+|---|---|---|---|
+| App istruttori (questo) | `~/Desktop/CW/Github/Din-App` | app.dinitalia.it | Vercel — rollback istantaneo da Deployments → "Promote" |
+| App autoscuole | `~/Desktop/CW/Github/DIN-Autoscuole` (app in `din-autoscuole/`) | autoscuola.dinitalia.it | GitHub Pages (workflow `deploy.yml`) — rollback = revert + rebuild di 1–2 min |
+| Landing | repo condiviso | www.dinitalia.it | Vercel (account di Mattia) |
+
+- Le due app usano **lo stesso progetto Supabase**: ogni modifica a tabelle o RLS va testata su **entrambe**. Al database si possono solo **aggiungere** tabelle/colonne: mai rinominare né eliminare.
+- DIN-Autoscuole: React + Vite, multi-file (`src/pages/*`, `src/components/*`, `src/lib/supabase.js`). Il `.env` locale è una copia di quello di din-app. ⚠️ `@supabase/supabase-js` è dichiarata solo nel `package.json` di root, non in `din-autoscuole/package.json`: sistemarla prima di togliere `node_modules` di root dal repo (stato.md, 0.1b).
+
+## Avviso agli utenti
+
+Entrambe le app mostrano un banner (X = chiude fino alla prossima apertura; "Non mostrare più" = permanente, in localStorage):
+- din-app: costante `AVVISO` in `App.jsx` (subito prima di `export default function App`)
+- DIN-Autoscuole: costante `AVVISO` in `din-autoscuole/src/components/AvvisoBanner.jsx`
+
+Per un nuovo messaggio cambiare `testo` **e** `id`; per toglierlo `AVVISO = null`. Serve un deploy di entrambe le app.
 
 ## Stack
 
@@ -59,11 +79,13 @@ Il test locale scrive sul DB di produzione: testare **solo con un account istrut
    if(error || !data){ showToast("Errore — riprova", T.red); return; }
    setState(p => p.map(x => x.id === data.id ? data : x));
    ```
-5. **Git**: Claude fa solo commit, il push lo fa Mattia (GitHub Desktop). Ogni push su `main` va in produzione su Vercel: prima di ogni commit servono il test in `npm run dev` da parte di Mattia e una `npm run build` senza errori.
+5. **Flusso di rilascio** (ogni push su `main` va subito in produzione):
+   modifica → `npm run build` senza errori → test di Mattia in `npm run dev` (anche `-- --host` per provare da telefono) → commit → push **solo quando Mattia lo chiede esplicitamente** → verifica che la nuova versione sia online (cercare `APP_VERSION` nel bundle live).
+   Un lotto per deploy, preferibilmente la sera (gli istruttori usano l'app di giorno). Nei commit non includere `.DS_Store` né file in `node_modules`.
 6. Lingua: UI, codice di dominio e comunicazione in **italiano**.
 7. Mai chiedere API key o segreti in chat.
 
 ## Note legali / prodotto
 
 - Titolare del trattamento nell'informativa privacy: Davide Figini (CF ancora da aggiungere). Da aggiornare quando nasce la società.
-- La parte autoscuola (inviti, `connection_requests`) è stata sviluppata da un ex collaboratore che non lavora più sul progetto. Il lato autoscuola che crea gli inviti non è in questo repo.
+- La parte autoscuola (inviti, `connection_requests`, repo DIN-Autoscuole) è stata sviluppata da Daniele Benzi, che non lavora più sul progetto. Per scelta di Mattia conserva per ora gli accessi a GitHub, Vercel e landing (è stato rimosso solo da Supabase): non riproporre la revoca finché Mattia non lo chiede.

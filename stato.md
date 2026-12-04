@@ -1,7 +1,26 @@
 # DIN — Stato del progetto
 
-> Aggiornato al: 2026-11-30 · Versione app: **1.02.70** (in produzione su `app.dinitalia.it`, Vercel)
+> Aggiornato al: 2026-12-04 · Versione app istruttori: **1.02.71** (in produzione su `app.dinitalia.it`, Vercel)
 > Regole di lavoro e architettura: [CLAUDE.md](CLAUDE.md)
+
+---
+
+## ▶ Ripresa sessione — DA QUI
+
+Ultima sessione: 2026-12-04. Avviso aggiornamenti online su entrambe le app (Lotto A ✅).
+
+**Prossimo passo — in attesa di Mattia:**
+1. **Query Supabase (punto 0.5)**: Mattia le esegue nel SQL Editor e incolla il risultato. Decidono l'urgenza del Lotto 1 e il contenuto del Lotto 4.
+
+**Prossimo passo — Claude, appena Mattia dà il via (nessun impatto sugli utenti):**
+2. **Lotto 0, pulizia repo**: prima 0.1b su DIN-Autoscuole (dipendenza Supabase), poi 0.1–0.3. Verificare `npm run build` prima di ogni push.
+
+**Poi:** Lotto 1 (1000 righe, v1.02.72) → Lotto 2 (ErrorBoundary) → Lotto 3 (errori nei salvataggi) → Lotto 4 (RLS/connessioni, test su entrambe le app) → Lotti 5–6.
+
+**Decisioni prese da non rimettere in discussione:**
+- Accessi di Daniele a GitHub/Vercel/landing: **restano per ora** (scelta di Mattia). Rimosso solo da Supabase.
+- Chiave `service_role`: Daniele al 99% non l'ha mai avuta → nessuna rotazione delle chiavi per ora.
+- Avviso: testo nel codice (costante `AVVISO`), non tabella Supabase.
 
 ---
 
@@ -9,7 +28,7 @@
 
 | Progetto | Repo | Dominio | Hosting |
 |---|---|---|---|
-| Landing | condiviso (ex Daniele) | www.dinitalia.it | Vercel |
+| Landing | condiviso con Daniele (progetto Vercel di Mattia) | www.dinitalia.it | Vercel |
 | App istruttori | `Pezz23/Din-App` (questo) | app.dinitalia.it | Vercel (rollback istantaneo) |
 | App autoscuole | `Pezz23/DIN-Autoscuole` (`~/Desktop/CW/Github/DIN-Autoscuole`) | autoscuola.dinitalia.it | GitHub Pages (rollback = revert + redeploy) |
 
@@ -18,7 +37,8 @@ Le due app condividono **lo stesso progetto Supabase**: ogni modifica a DB/RLS v
 ## Situazione generale (analisi 2026-11-30)
 
 - App online e funzionante; build locale OK; il locale è allineato a `origin/main` (pull del commit `9a3ad98`).
-- Daniele Benzi **non lavora più sul progetto**: Mattia è l'unico sviluppatore.
+- Daniele Benzi **non lavora più sul progetto**: Mattia è l'unico sviluppatore (ma Daniele conserva per ora gli accessi GitHub/Vercel/landing).
+- Utenti reali: ~10–15 istruttori (dicembre 2026), adozione inattesa → **nessun disservizio ammesso**.
 - Utenti in crescita → priorità a stabilità, integrità dei dati e privacy prima di nuove feature.
 
 ---
@@ -31,7 +51,7 @@ Dentro un lotto si procede **un fix alla volta**. Testare solo con un **account 
 ### Lotto A — Avviso aggiornamenti in entrambe le app · din-app v1.02.71
 - [x] A.1 din-app: `AvvisoBanner` sotto l'header (costante `AVVISO` in App.jsx) — X = chiude fino alla prossima apertura, "Non mostrare più" = permanente (localStorage)
 - [x] A.2 DIN-Autoscuole: `src/components/AvvisoBanner.jsx` in cima a `<main>`
-- [ ] A.3 Test di Mattia in `npm run dev` su entrambe → commit → push serale
+- [x] A.3 Testato da Mattia, online il 2026-12-04 (din-app `f752304`, autoscuole `ce772b5`)
 - Per togliere/cambiare l'avviso: modificare `AVVISO` (cambiare `id` per un nuovo messaggio) in entrambe le app + deploy
 
 ### Lotto 0 — Messa in sicurezza repo e accessi (nessun impatto sull'app)
@@ -39,7 +59,7 @@ Dentro un lotto si procede **un fix alla volta**. Testare solo con un **account 
 - [ ] 0.1b **DIN-Autoscuole, PRIMA di qualsiasi pulizia lì**: `@supabase/supabase-js` è dichiarata solo nel `package.json` di root e la build funziona grazie a `node_modules` di root committata → aggiungerla a `din-autoscuole/package.json`, poi togliere `node_modules` di root dal tracking
 - [ ] 0.2 Togliere `din-app/.env` dal tracking e aggiungere `.env` a `.gitignore`
 - [ ] 0.3 Rimuovere il workflow GitHub Pages inutilizzato (`.github/workflows/deploy.yml`) e `din-app/public/CNAME`: il dominio punta a Vercel
-- [ ] 0.4 **(Mattia, manuale)** Revocare gli accessi di Daniele: ✅ Supabase (rimosso) · ⬜ GitHub `Din-App` · ⬜ GitHub `DIN-Autoscuole` · ⬜ Vercel · ⬜ landing (progetto condiviso). Valutare rotazione chiavi Supabase (coordinata su entrambe le app)
+- [~] 0.4 Accessi di Daniele: ✅ rimosso da Supabase · ⏸ GitHub/Vercel/landing **rimandati per scelta di Mattia (2026-12-04)** — non riproporre finché Mattia non lo chiede
 - [ ] 0.5 **(Mattia, manuale)** Eseguire nel SQL Editor di Supabase e mandare il risultato a Claude:
   ```sql
   select tablename, rowsecurity from pg_tables where schemaname='public';
