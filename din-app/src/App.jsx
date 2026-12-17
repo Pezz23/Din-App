@@ -451,9 +451,9 @@ const ConnectionRequests = ({instructorId, onLinked, refreshKey}) => {
       return;
     }
     if(accept){
-      const {error: e2} = await supabase.from("instructors").update({school_id: req.school_id}).eq("id", instructorId);
-      if(e2){
-        console.error("respond:", e2);
+      const {data: agg2, error: e2} = await supabase.from("instructors").update({school_id: req.school_id}).eq("id", instructorId).select("id");
+      if(e2 || !agg2 || agg2.length !== 1){
+        console.error("respond:", e2 || "istruttore non aggiornato");
         setErrore("Richiesta approvata, ma il collegamento all'autoscuola non è riuscito. Scrivi a info@dinitalia.it.");
         setBusyId(null);
         load();
@@ -4263,6 +4263,7 @@ export default function App() {
     let finalInstructor = data;
     if(Object.keys(updates).length > 0){
       const {data: updated} = await supabase.from("instructors").update(updates).eq("id", data.id).select().single();
+      if(n !== richiestaIstruttore.current) return;
       finalInstructor = updated || data;
     }
     setInstructor(finalInstructor);
