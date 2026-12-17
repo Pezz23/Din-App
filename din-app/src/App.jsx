@@ -145,6 +145,20 @@ const passoQuestionario = (stato, azione, oggiISO, creatoIlISO) => {
 };
 const mostraQuestionario = (stato, oggiISO) => !!(stato && stato.prossimo && oggiISO >= stato.prossimo);
 
+/* fetchAll (fuori dal blocco LOGICA: usa Supabase, R5). Supabase dà al massimo 1000 righe per richiesta:
+   si legge a blocchi fino a un blocco vuoto, con "id" come secondo ordine perché i blocchi non saltino
+   né ripetano righe (R2). Un blocco in errore = errore di tutto (nessuna lista parziale). */
+const BLOCCO = 1000;
+const fetchAll = async (tabella, ordine) => {
+  const righe = [];
+  for(let da = 0; ; da += BLOCCO){
+    const {data, error} = await supabase.from(tabella).select("*").order(ordine).order("id").range(da, da + BLOCCO - 1);
+    if(error) return {data: null, error};
+    if(!data || data.length === 0) return {data: righe, error: null};
+    righe.push(...data);
+  }
+};
+
 /* ─── SVG ICONS ──────────────────────────────────────────────────────────────── */
 const Ico = {
   menu:    <svg width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="3" y1="6"  x2="19" y2="6"/><line x1="3" y1="12" x2="19" y2="12"/><line x1="3" y1="18" x2="19" y2="18"/></svg>,
@@ -4182,9 +4196,9 @@ export default function App() {
 
   const loadData = async () => {
     const [s, e, g] = await Promise.all([
-      supabase.from("students").select("*").order("created_at"),
-      supabase.from("exams").select("*").order("data"),
-      supabase.from("guides").select("*").order("data"),
+      fetchAll("students", "created_at"),
+      fetchAll("exams", "data"),
+      fetchAll("guides", "data"),
     ]);
     if(s.data) setStudents(s.data.map(r=>({...r, id: r.id})));
     if(e.data) setExams(e.data.map(r=>({...r, id: r.id, sid: r.student_id})));
@@ -4235,7 +4249,7 @@ export default function App() {
         dettaglio: exam.dettaglio, note: exam.note,
       }).select().single();
     if(error || !data){
-      const {data: fresh} = await supabase.from("exams").select("*").order("data");
+      const {data: fresh} = await fetchAll("exams", "data");
       if(fresh) setExams(fresh.map(r=>({...r,sid:r.student_id})));
       saving.current = false;
       showToast("Errore nel salvataggio — riprova", T.red);
@@ -4267,7 +4281,7 @@ export default function App() {
       .select().single();
     saving.current = false;
     if(error || !data){
-      const {data: fresh} = await supabase.from("students").select("*").order("created_at");
+      const {data: fresh} = await fetchAll("students", "created_at");
       if(fresh) setStudents(fresh);
       showToast("Errore nel salvataggio — riprova", T.red);
       return;
@@ -4291,7 +4305,7 @@ export default function App() {
       .eq("id", student.id).select().single();
     saving.current = false;
     if(error || !data){
-      const {data: fresh} = await supabase.from("students").select("*").order("created_at");
+      const {data: fresh} = await fetchAll("students", "created_at");
       if(fresh) setStudents(fresh);
       showToast("Errore nel salvataggio — riprova", T.red);
       return;
@@ -4405,7 +4419,7 @@ export default function App() {
         return;
       }
       // ricarica tutte le guide per garantire sincronizzazione status
-      const {data: fresh} = await supabase.from("guides").select("*").order("data");
+      const {data: fresh} = await fetchAll("guides", "data");
       if(fresh) setGuides(fresh.map(r=>({...r,id:r.id,sid:r.student_id})));
       else setGuides(p=>p.map(g=>g.id===guide.id?{...data,id:data.id,sid:data.student_id}:g));
       setEditGuide(null);
@@ -4413,7 +4427,7 @@ export default function App() {
       const {data, error} = await supabase.from("guides")
         .insert(payload).select().single();
       if(error || !data){
-        const {data: fresh} = await supabase.from("guides").select("*").order("data");
+        const {data: fresh} = await fetchAll("guides", "data");
         if(fresh) setGuides(fresh.map(r=>({...r,sid:r.student_id})));
         saving.current = false;
         showToast("Errore nel salvataggio — riprova", T.red);
