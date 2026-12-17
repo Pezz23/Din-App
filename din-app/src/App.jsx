@@ -3866,6 +3866,116 @@ const Contattaci = ({email, onBack, showToast}) => {
   );
 };
 
+const FACCINE = [{v:1,l:"😞"},{v:2,l:"🙁"},{v:3,l:"😐"},{v:4,l:"🙂"},{v:5,l:"😄"}];
+const DOMANDE_Q = [
+  {k:"soddisfazione", t:"Quanto sei soddisfatto di DIN?", opz:FACCINE},
+  {k:"facilita",      t:"Usare DIN è…", opz:[{v:"facile",l:"Facile"},{v:"cosi_cosi",l:"Così così"},{v:"difficile",l:"Difficile"}]},
+  {k:"consiglieresti",t:"Consiglieresti DIN a un collega?", opz:[{v:"si",l:"Sì"},{v:"forse",l:"Forse"},{v:"no",l:"No"}]},
+];
+
+// Scheda «Cosa ne pensi?» nella Dashboard: non blocca, ritmo in localStorage per utente (passoQuestionario).
+const SchedaQuestionario = ({uid, creatoIl, showToast}) => {
+  const key = uid ? `din_q_${uid}` : null;
+  const [stato, setStato] = useState(()=>{
+    if(!key) return null;
+    const salvato = leggiLS(key);
+    if(salvato && salvato.prossimo) return salvato;
+    const primo = passoQuestionario(null, "primo", oggiLocale(), creatoIl);
+    scriviLS(key, primo);
+    return primo;
+  });
+  const [passo, setPasso]     = useState(0);
+  const [risposte, setRisp]   = useState({});
+  const [consigli, setConsigli] = useState("");
+  const [invio, setInvio]     = useState(false);
+  const [errore, setErrore]   = useState(null);
+  const inCorso = useRef(false);
+
+  if(!key || !mostraQuestionario(stato, oggiLocale())) return null;
+
+  const salva = nuovo => { scriviLS(key, nuovo); setStato(nuovo); };
+  const nonOra = () => { if(!inCorso.current) salva(passoQuestionario(stato, "nonOra", oggiLocale())); };
+  const rispondi = (k, v) => { setRisp(r=>({...r,[k]:v})); setPasso(p=>p+1); };
+
+  const invia = async () => {
+    if(inCorso.current) return;
+    inCorso.current = true; setInvio(true); setErrore(null);
+    const riga = {
+      versione_app: APP_VERSION,
+      soddisfazione: risposte.soddisfazione ?? null,
+      facilita: risposte.facilita ?? null,
+      consiglieresti: risposte.consiglieresti ?? null,
+      consigli: consigli.trim() || null,
+    };
+    // Nessun id dell'utente nella riga; niente .select() (la tabella non si legge dall'app).
+    const {error} = await supabase.from("feedback_questionario").insert(riga);
+    if(error){
+      console.error("Questionario:", error);
+      setErrore(MSG_INVIO);
+      inCorso.current = false; setInvio(false);
+      return;
+    }
+    const etichetta = (d, v) => v==null ? "—" : (d.opz.find(o=>o.v===v)?.l ?? String(v));
+    await avvisaEmail("DIN — Cosa ne pensi", {
+      soddisfazione: riga.soddisfazione==null ? "—" : `${riga.soddisfazione}/5`,
+      facilita: etichetta(DOMANDE_Q[1], riga.facilita),
+      consiglieresti: etichetta(DOMANDE_Q[2], riga.consiglieresti),
+      consigli: riga.consigli || "—",
+      versione_app: APP_VERSION,
+    });
+    inCorso.current = false; setInvio(false);
+    salva(passoQuestionario(stato, "invia", oggiLocale()));
+    showToast("Grazie per il tuo parere ✓");
+  };
+
+  const domanda = DOMANDE_Q[passo];
+  return (
+    <div style={{margin:"12px 16px 0",padding:"16px",borderRadius:16,background:T.card,border:`1px solid ${T.blue}40`,animation:"fadeUp .35s ease"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
+        <div style={{fontSize:14,fontWeight:800,color:T.pri}}>💬 Cosa ne pensi di DIN?</div>
+        <div style={{fontSize:12,color:T.sec}}>{Math.min(passo+1,4)}/4</div>
+      </div>
+      <div style={{fontSize:12,color:T.sec,lineHeight:1.5,marginBottom:12}}>
+        Non salviamo il tuo nome né il tuo account con le risposte.
+      </div>
+
+      {domanda ? (
+        <>
+          <div style={{fontSize:14,color:T.mid,fontWeight:700,marginBottom:10}}>{domanda.t}</div>
+          <div style={{display:"flex",gap:8}}>
+            {domanda.opz.map(o=>(
+              <Scelta key={o.v} attivo={risposte[domanda.k]===o.v} onClick={()=>rispondi(domanda.k,o.v)}>
+                <span style={domanda.k==="soddisfazione"?{fontSize:22}:undefined} aria-label={domanda.k==="soddisfazione"?`${o.v} su 5`:undefined}>{o.l}</span>
+              </Scelta>
+            ))}
+          </div>
+          <div style={{display:"flex",justifyContent:"space-between",marginTop:12}}>
+            <button onClick={nonOra} style={{background:"none",border:"none",color:T.sec,fontSize:13,fontWeight:700,cursor:"pointer",padding:"6px 0"}}>Non ora</button>
+            <button onClick={()=>setPasso(p=>p+1)} style={{background:"none",border:"none",color:T.blueL,fontSize:13,fontWeight:700,cursor:"pointer",padding:"6px 0"}}>Salta</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div style={{fontSize:14,color:T.mid,fontWeight:700,marginBottom:8}}>Consigli (facoltativo)</div>
+          <textarea rows={3} value={consigli} maxLength={MAX_TESTO}
+            onChange={e=>setConsigli(e.target.value.slice(0,MAX_TESTO))}
+            placeholder="Cosa miglioreresti?"
+            style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:12,padding:"12px 14px",color:T.pri,fontSize:16,outline:"none",resize:"vertical"}}
+          />
+          <div style={{fontSize:11.5,color:T.sec,marginTop:6}}>⚠️ Non scrivere nomi o dati dei tuoi allievi.</div>
+          {errore && (
+            <div role="alert" style={{marginTop:10,padding:"10px 12px",borderRadius:12,background:"rgba(239,68,68,.1)",border:"1px solid rgba(239,68,68,.3)",color:T.red,fontSize:13,fontWeight:700}}>{errore}</div>
+          )}
+          <div style={{display:"flex",gap:10,marginTop:12}}>
+            <button onClick={nonOra} disabled={invio} style={{flex:1,padding:13,borderRadius:12,background:"transparent",border:`1px solid ${T.border}`,color:T.sec,fontSize:14,fontWeight:700,cursor:"pointer"}}>Non ora</button>
+            <button onClick={invia} disabled={invio} style={{flex:2,padding:13,borderRadius:12,background:T.blue,border:"none",color:"#fff",fontSize:14,fontWeight:800,cursor:invio?"default":"pointer",opacity:invio?0.7:1}}>{invio?"Invio in corso…":"Invia"}</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
 /* ─── AVVISO (banner informativo) ────────────────────────────────────────────── */
 // Per un nuovo avviso: cambiare `id` (così ricompare anche a chi ha scelto "Non mostrare più").
 // Per toglierlo: AVVISO = null.
@@ -4394,6 +4504,9 @@ export default function App() {
           <Header onMenu={()=>setDrawer(true)} initials={initials(instructor?.nome||"", instructor?.cognome||"")}/>
           <AvvisoBanner/>
           <div style={{flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch"}}>
+            {active==="dashboard" && !editStudent && !editExam && !guideOpen && !examOpen && !studentOpen && !detailId && (
+              <SchedaQuestionario key={session.user.id} uid={session.user.id} creatoIl={session.user.created_at} showToast={showToast}/>
+            )}
             {renderScreen()}
           </div>
           <BottomNav active={navActive} onNav={handleNav}/>
