@@ -2539,12 +2539,15 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
 const MESI  = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
 const GIORNI= ["L","M","M","G","V","S","D"];
 
-const Calendar = ({students, guides, exams, onBack, onNewGuide, onNewExam}) => {
+const Calendar = ({students, guides, exams, onBack, onNewGuide, onNewExam, uid}) => {
   const today = new Date();
   const [viewY, setViewY] = useState(today.getFullYear());
   const [viewM, setViewM] = useState(today.getMonth()); // 0-based
   const [selDay, setSelDay] = useState(today.getDate());
-  const [notes, setNotes]   = useState([]); // promemoria manuali {id,date,title,type,note}
+  // Promemoria manuali {id,date,title,type,note}: restano su questo telefono (localStorage per utente, REV-007).
+  const keyProm = uid ? `din_promemoria_${uid}` : null;
+  const [notes, setNotes]   = useState(()=>{ const v = keyProm ? leggiLS(keyProm) : null; return Array.isArray(v) ? v : []; });
+  useEffect(()=>{ if(keyProm) scriviLS(keyProm, notes); }, [keyProm, notes]);
   const [showAdd, setShowAdd] = useState(false);
   const [newNote, setNewNote] = useState({title:"",type:"Altro",note:""});
 
@@ -2683,6 +2686,7 @@ const Calendar = ({students, guides, exams, onBack, onNewGuide, onNewExam}) => {
             <span style={{display:"flex"}}>{Ico.plus}</span> Promemoria
           </button>
         </div>
+        <div style={{fontSize:11.5,color:T.sec,margin:"-4px 0 10px"}}>I promemoria restano salvati solo su questo telefono.</div>
 
         {selEvents.length===0 ? (
           <div style={{background:T.card,borderRadius:14,border:`1px solid ${T.border}`,padding:24,textAlign:"center",color:T.sec,fontSize:13}}>
@@ -4448,7 +4452,7 @@ export default function App() {
       case "students":  return <StudentsList students={students} setStudents={setStudents} onNewStudent={()=>setStudentOpen(true)} onOpenStudent={setDetailId}/>;
       case "exams":     return <ExamsList students={students} exams={exams} onNewExam={()=>setExamOpen(true)} onEditExam={setEditExam}/>;
       case "guides":    return <GuidesList students={students} guides={guides} onNewGuide={openNewGuide} onEditGuide={openEditGuide}/>;
-      case "calendar":  return <Calendar students={students} guides={guides} exams={exams} onBack={()=>setActive("dashboard")} onNewGuide={openNewGuide} onNewExam={()=>setExamOpen(true)}/>;
+      case "calendar":  return <Calendar students={students} guides={guides} exams={exams} onBack={()=>setActive("dashboard")} onNewGuide={openNewGuide} onNewExam={()=>setExamOpen(true)} uid={session?.user?.id}/>;
       case "stats":     return <Statistics students={students} exams={exams} guides={guides}/>;
       case "more":      return <More setActive={setActive}/>;
       case "certs":     return <Certifications guides={guides} instructor={instructor} onBack={()=>setActive("more")}/>;
