@@ -37,7 +37,7 @@ const T = {
 };
 
 /* ─── VERSIONE ───────────────────────────────────────────────────────────────── */
-const APP_VERSION = "1.03.03";
+const APP_VERSION = "1.03.04";
 const APP_DOMAIN  = "https://app.dinitalia.it";
 
 /* Soglie certificazioni */
