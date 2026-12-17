@@ -3784,8 +3784,8 @@ const avvisaEmail = async (oggetto, campi) => {
   } catch(e) { console.error("Web3Forms:", e); }
 };
 
-const Scelta = ({attivo, onClick, children}) => (
-  <button onClick={onClick} style={{
+const Scelta = ({attivo, onClick, children, disabled, ariaLabel}) => (
+  <button onClick={onClick} disabled={disabled} aria-label={ariaLabel} aria-pressed={!!attivo} style={{
     flex:1,padding:"12px 8px",borderRadius:12,cursor:"pointer",
     background:attivo?`${T.blue}25`:T.card2,
     border:`1px solid ${attivo?T.blue:T.border}`,
@@ -3851,13 +3851,13 @@ const Contattaci = ({email, onBack, showToast}) => {
         <Field label="Argomento">
           <div style={{display:"flex",gap:8}}>
             {ARGOMENTI.map(a=>(
-              <Scelta key={a.v} attivo={argomento===a.v} onClick={()=>{setArgomento(a.v);setInviato(false);}}>{a.l}</Scelta>
+              <Scelta key={a.v} attivo={argomento===a.v} disabled={invio} onClick={()=>{setArgomento(a.v);setInviato(false);}}>{a.l}</Scelta>
             ))}
           </div>
         </Field>
 
         <Field label="Messaggio">
-          <textarea rows={6} value={testo} maxLength={MAX_TESTO}
+          <textarea rows={6} value={testo} maxLength={MAX_TESTO} disabled={invio}
             onChange={e=>{setTesto(e.target.value.slice(0,MAX_TESTO));setInviato(false);}}
             placeholder="Scrivi qui il tuo messaggio"
             style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:12,padding:"14px 16px",color:T.pri,fontSize:16,outline:"none",resize:"vertical"}}
@@ -3920,7 +3920,7 @@ const SchedaQuestionario = ({uid, creatoIl, showToast}) => {
   const rispondi = (k, v) => { setRisp(r=>({...r,[k]:v})); setPasso(p=>p+1); };
 
   const invia = async () => {
-    if(inCorso.current) return;
+    if(inCorso.current || (risposte.soddisfazione==null && risposte.facilita==null && risposte.consiglieresti==null && !consigli.trim())) return;
     inCorso.current = true; setInvio(true); setErrore(null);
     const riga = {
       versione_app: APP_VERSION,
@@ -3952,6 +3952,8 @@ const SchedaQuestionario = ({uid, creatoIl, showToast}) => {
   };
 
   const domanda = DOMANDE_Q[passo];
+  const vuoto = risposte.soddisfazione==null && risposte.facilita==null && risposte.consiglieresti==null && !consigli.trim();
+  const fermo = invio || vuoto;
   return (
     <div style={{margin:"12px 16px 0",padding:"16px",borderRadius:16,background:T.card,border:`1px solid ${T.blue}40`,animation:"fadeUp .35s ease"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
@@ -3967,8 +3969,8 @@ const SchedaQuestionario = ({uid, creatoIl, showToast}) => {
           <div style={{fontSize:14,color:T.mid,fontWeight:700,marginBottom:10}}>{domanda.t}</div>
           <div style={{display:"flex",gap:8}}>
             {domanda.opz.map(o=>(
-              <Scelta key={o.v} attivo={risposte[domanda.k]===o.v} onClick={()=>rispondi(domanda.k,o.v)}>
-                <span style={domanda.k==="soddisfazione"?{fontSize:22}:undefined} aria-label={domanda.k==="soddisfazione"?`${o.v} su 5`:undefined}>{o.l}</span>
+              <Scelta key={o.v} attivo={risposte[domanda.k]===o.v} onClick={()=>rispondi(domanda.k,o.v)} ariaLabel={domanda.k==="soddisfazione"?`${o.v} su 5`:undefined}>
+                <span style={domanda.k==="soddisfazione"?{fontSize:22}:undefined}>{o.l}</span>
               </Scelta>
             ))}
           </div>
@@ -3980,7 +3982,7 @@ const SchedaQuestionario = ({uid, creatoIl, showToast}) => {
       ) : (
         <>
           <div style={{fontSize:14,color:T.mid,fontWeight:700,marginBottom:8}}>Consigli (facoltativo)</div>
-          <textarea rows={3} value={consigli} maxLength={MAX_TESTO}
+          <textarea rows={3} value={consigli} maxLength={MAX_TESTO} disabled={invio}
             onChange={e=>setConsigli(e.target.value.slice(0,MAX_TESTO))}
             placeholder="Cosa miglioreresti?"
             style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:12,padding:"12px 14px",color:T.pri,fontSize:16,outline:"none",resize:"vertical"}}
@@ -3991,7 +3993,7 @@ const SchedaQuestionario = ({uid, creatoIl, showToast}) => {
           )}
           <div style={{display:"flex",gap:10,marginTop:12}}>
             <button onClick={nonOra} disabled={invio} style={{flex:1,padding:13,borderRadius:12,background:"transparent",border:`1px solid ${T.border}`,color:T.sec,fontSize:14,fontWeight:700,cursor:"pointer"}}>Non ora</button>
-            <button onClick={invia} disabled={invio} style={{flex:2,padding:13,borderRadius:12,background:T.blue,border:"none",color:"#fff",fontSize:14,fontWeight:800,cursor:invio?"default":"pointer",opacity:invio?0.7:1}}>{invio?"Invio in corso…":"Invia"}</button>
+            <button onClick={invia} disabled={fermo} style={{flex:2,padding:13,borderRadius:12,background:T.blue,border:"none",color:"#fff",fontSize:14,fontWeight:800,cursor:fermo?"default":"pointer",opacity:fermo?0.5:1}}>{invio?"Invio in corso…":"Invia"}</button>
           </div>
         </>
       )}
