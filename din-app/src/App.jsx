@@ -2583,7 +2583,7 @@ const Calendar = ({students, guides, exams, onBack, onNewGuide, onNewExam, uid})
       evs.push({type:"esame", color:col, label:`Esame — ${st?st.cognome+" "+st.nome:""}`, ora:e.ora, id:e.id});
     });
     notes.filter(n=>n.date===iso).forEach(n=>{
-      evs.push({type:"nota", color:T.orange, label:n.title, ora:"", id:n.id});
+      evs.push({type:"nota", color:T.orange, label:n.title, ora:"", id:`nota-${n.id}`, notaId:n.id});
     });
     return evs;
   };
@@ -2716,6 +2716,13 @@ const Calendar = ({students, guides, exams, onBack, onNewGuide, onNewExam, uid})
                     {ev.type==="guida"?"Guida":ev.type==="esame"?"Esame":"Promemoria"}
                   </div>
                 </div>
+                {ev.type==="nota" && (
+                  <button aria-label={`Cancella il promemoria ${ev.label}`}
+                    onClick={()=>{ if(window.confirm("Cancellare questo promemoria?")) setNotes(p=>p.filter(n=>n.id!==ev.notaId)); }}
+                    style={{background:"none",border:`1px solid ${T.border}`,borderRadius:10,color:T.sec,fontSize:12,fontWeight:700,padding:"8px 10px",cursor:"pointer",minHeight:36}}>
+                    Cancella
+                  </button>
+                )}
               </div>
             ))}
           </div>
