@@ -4284,14 +4284,14 @@ export default function App() {
   };
   const loadData = async () => {
     const n = ++richiestaDati.current;
-    const g = giroScritture.current;
+    const giro = giroScritture.current;
     const [s, e, g] = await Promise.all([
       fetchAll("students", "created_at"),
       fetchAll("exams", "data"),
       fetchAll("guides", "data"),
     ]);
     if(n !== richiestaDati.current) return; // c'è una lettura più nuova: vale quella
-    if(g !== giroScritture.current || scrittureInCorso.current > 0){
+    if(giro !== giroScritture.current || scrittureInCorso.current > 0){
       // Una scrittura si è sovrapposta (R6): questa lettura si scarta e si rifà a scritture finite.
       if(scrittureInCorso.current > 0) rileggere.current = true;
       else loadData();
