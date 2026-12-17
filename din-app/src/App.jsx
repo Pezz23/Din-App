@@ -4058,8 +4058,10 @@ export default function App() {
   };
 
   const handleSetStato = async (studentId, stato) => {
-    await supabase.from("students").update({stato}).eq("id", studentId);
-    setStudents(p=>p.map(s=>s.id===studentId?{...s,stato}:s));
+    const {data, error} = await supabase.from("students").update({stato}).eq("id", studentId).select().single();
+    // Se fallisce, la finestra "Bocciato" resta aperta: si può riprovare (lotto 3.1, R10).
+    if(error || !data){ showToast("Stato non aggiornato — riprova", T.red); return; }
+    setStudents(p=>p.map(s=>s.id===data.id?{...s,stato:data.stato}:s));
     setPendingBocciato(null);
   };
 
