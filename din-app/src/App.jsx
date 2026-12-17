@@ -3720,6 +3720,7 @@ const DrawerMenu = ({open,onClose,setActive,onLogout}) => (
           {label:"Il Mio Profilo",target:"profile"},
           {label:"Esporta Dati",target:"export"},
           {label:"Guida all'app",target:"guide"},
+          {label:"Contattaci",target:"contact"},
           {label:"Installa l'app",target:"install"},
         ].map(item=>(
           <div key={item.target} onClick={()=>{setActive(item.target);onClose();}}
@@ -3740,6 +3741,130 @@ const DrawerMenu = ({open,onClose,setActive,onLogout}) => (
     </div>
   </>
 );
+
+/* ─── CONTATTACI E QUESTIONARIO (giro 1.03) ──────────────────────────────────── */
+// localStorage può rifiutare (Safari privato): mai un errore per l'utente.
+const leggiLS = key => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch { return null; } };
+const scriviLS = (key, val) => { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} };
+const MAX_TESTO = 2000;
+const MSG_INVIO = "Non siamo riusciti a inviare. Il testo è ancora qui: riprova";
+// Avviso email a info@dinitalia.it, solo DOPO il salvataggio nella tabella (la tabella è la fonte).
+// Senza chiave non si manda niente; se Web3Forms rifiuta, l'errore va solo in console.
+const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || "";
+const avvisaEmail = async (oggetto, campi) => {
+  if(!WEB3FORMS_KEY) return;
+  try {
+    const r = await fetch("https://api.web3forms.com/submit", {
+      method:"POST",
+      headers:{"Content-Type":"application/json", Accept:"application/json"},
+      body: JSON.stringify({access_key: WEB3FORMS_KEY, subject: oggetto, from_name: "App DIN", ...campi}),
+    });
+    if(!r.ok) console.error("Web3Forms: risposta", r.status);
+  } catch(e) { console.error("Web3Forms:", e); }
+};
+
+const Scelta = ({attivo, onClick, children}) => (
+  <button onClick={onClick} style={{
+    flex:1,padding:"12px 8px",borderRadius:12,cursor:"pointer",
+    background:attivo?`${T.blue}25`:T.card2,
+    border:`1px solid ${attivo?T.blue:T.border}`,
+    color:attivo?T.blueL:T.mid,fontSize:14,fontWeight:700,
+  }}>{children}</button>
+);
+
+const ARGOMENTI = [{v:"problema",l:"Problema"},{v:"idea",l:"Idea"},{v:"altro",l:"Altro"}];
+
+const Contattaci = ({email, onBack, showToast}) => {
+  const [argomento, setArgomento] = useState("");
+  const [testo, setTesto]         = useState("");
+  const [invio, setInvio]         = useState(false);
+  const [errore, setErrore]       = useState(null);
+  const [inviato, setInviato]     = useState(false);
+  const inCorso = useRef(false);
+  const pronto = argomento && testo.trim().length > 0 && !invio;
+
+  const invia = async () => {
+    if(!pronto || inCorso.current) return;
+    inCorso.current = true; setInvio(true); setErrore(null);
+    const riga = {versione_app: APP_VERSION, argomento, testo: testo.trim()};
+    // Niente .select(): la tabella non si legge dall'app (solo insert). L'email la mette il database.
+    const {error} = await supabase.from("messaggi_contatto").insert(riga);
+    if(error){
+      console.error("Contattaci:", error);
+      setErrore(MSG_INVIO);
+      inCorso.current = false; setInvio(false);
+      return;
+    }
+    const nomeArg = ARGOMENTI.find(a=>a.v===argomento)?.l || argomento;
+    await avvisaEmail(`DIN — Contattaci: ${nomeArg}`, {
+      argomento: nomeArg, messaggio: riga.testo, versione_app: APP_VERSION,
+      ...(email ? {email} : {}),
+    });
+    setArgomento(""); setTesto(""); setInviato(true);
+    inCorso.current = false; setInvio(false);
+    showToast("Messaggio inviato ✓");
+  };
+
+  return (
+    <div style={{animation:"fadeUp .35s ease"}}>
+      <div style={{display:"flex",alignItems:"center",gap:8,padding:"12px 16px",borderBottom:`1px solid ${T.border}`}}>
+        <button onClick={onBack} style={{background:"none",border:"none",color:T.blue,cursor:"pointer",display:"flex",alignItems:"center",gap:4,padding:0}}>
+          <span style={{display:"flex"}}>{Ico.chevL}</span>
+          <span style={{fontSize:13,fontWeight:700,letterSpacing:"0.04em"}}>INDIETRO</span>
+        </button>
+        <div style={{flex:1,textAlign:"center",fontSize:14,fontWeight:800,letterSpacing:"0.08em"}}>CONTATTACI</div>
+        <div style={{width:70}}/>
+      </div>
+
+      <div style={{padding:"16px 16px 100px"}}>
+        {inviato && (
+          <div role="status" style={{marginBottom:16,padding:"12px 14px",borderRadius:14,background:`${T.green}15`,border:`1px solid ${T.green}40`,color:T.pri,fontSize:13.5,lineHeight:1.5}}>
+            Messaggio inviato. Grazie: ti rispondiamo all'email del tuo account.
+          </div>
+        )}
+        <div style={{fontSize:14,color:T.mid,lineHeight:1.6,marginBottom:18}}>
+          Hai trovato un problema o hai un'idea per DIN? Scrivici qui.
+        </div>
+
+        <Field label="Argomento">
+          <div style={{display:"flex",gap:8}}>
+            {ARGOMENTI.map(a=>(
+              <Scelta key={a.v} attivo={argomento===a.v} onClick={()=>{setArgomento(a.v);setInviato(false);}}>{a.l}</Scelta>
+            ))}
+          </div>
+        </Field>
+
+        <Field label="Messaggio">
+          <textarea rows={6} value={testo} maxLength={MAX_TESTO}
+            onChange={e=>{setTesto(e.target.value.slice(0,MAX_TESTO));setInviato(false);}}
+            placeholder="Scrivi qui il tuo messaggio"
+            style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:12,padding:"14px 16px",color:T.pri,fontSize:16,outline:"none",resize:"vertical"}}
+          />
+          <div style={{display:"flex",justifyContent:"space-between",gap:10,marginTop:6,fontSize:12,color:T.sec}}>
+            <span>⚠️ Non scrivere nomi o dati dei tuoi allievi.</span>
+            <span>{testo.length}/{MAX_TESTO}</span>
+          </div>
+        </Field>
+
+        <div style={{fontSize:12.5,color:T.sec,lineHeight:1.5,marginBottom:16}}>
+          Il messaggio arriva a info@dinitalia.it con l'email del tuo account{email ? ` (${email})` : ""}, così possiamo risponderti.
+        </div>
+
+        {errore && (
+          <div role="alert" style={{marginBottom:12,padding:"12px 14px",borderRadius:12,background:"rgba(239,68,68,.1)",border:"1px solid rgba(239,68,68,.3)",color:T.red,fontSize:13,fontWeight:700}}>
+            {errore}
+          </div>
+        )}
+
+        <button onClick={invia} disabled={!pronto} style={{
+          width:"100%",padding:16,borderRadius:14,border:"none",
+          background:pronto?T.blue:T.card2,color:pronto?"#fff":T.sec,
+          fontSize:15,fontWeight:800,cursor:pronto?"pointer":"default",
+        }}>{invio ? "Invio in corso…" : "Invia"}</button>
+      </div>
+    </div>
+  );
+};
 
 /* ─── AVVISO (banner informativo) ────────────────────────────────────────────── */
 // Per un nuovo avviso: cambiare `id` (così ricompare anche a chi ha scelto "Non mostrare più").
@@ -4222,6 +4347,7 @@ export default function App() {
       case "export":    return <ExportData students={students} exams={exams} guides={guides} instructor={instructor} onBack={()=>setActive("more")}/>;
       case "install":   return <OnboardingInstall onBack={()=>setActive("more")}/>;
       case "guide":     return <UserGuide onBack={()=>setActive("more")}/>;
+      case "contact":   return <Contattaci email={session?.user?.email} onBack={()=>setActive("dashboard")} showToast={showToast}/>;
       default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId} onEditGuide={openEditGuide} requestsRefreshKey={requestsRefreshKey}/>;
     }
   };
