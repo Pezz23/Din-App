@@ -4017,6 +4017,18 @@ const SchedaQuestionario = ({uid, creatoIl, showToast}) => {
   );
 };
 
+// Al posto delle liste quando il caricamento fallisce: mai «Nessun allievo registrato» per un errore (REV-005).
+const ErroreCaricamento = ({onRiprova}) => (
+  <div role="alert" style={{margin:"24px 16px",padding:"24px 20px",borderRadius:16,background:T.card,border:"1px solid rgba(239,68,68,.3)",textAlign:"center"}}>
+    <div style={{fontSize:26,marginBottom:10}}>📡</div>
+    <div style={{fontSize:14,color:T.pri,fontWeight:700,lineHeight:1.6,marginBottom:16}}>
+      Impossibile caricare i dati. Controlla la connessione e tocca Riprova.
+    </div>
+    <button onClick={onRiprova} style={{padding:"13px 28px",borderRadius:12,background:T.blue,border:"none",color:"#fff",fontSize:14,fontWeight:800,cursor:"pointer"}}>Riprova</button>
+  </div>
+);
+const SCHERMATE_SENZA_DATI = ["contact","guide","install","legal"];
+
 /* ─── AVVISO (banner informativo) ────────────────────────────────────────────── */
 // Per un nuovo avviso: cambiare `id` (così ricompare anche a chi ha scelto "Non mostrare più").
 // Per toglierlo: AVVISO = null.
@@ -4074,6 +4086,8 @@ export default function App() {
   const [guidePreset, setGuidePreset]= useState(null);
   const [editGuide,   setEditGuide]  = useState(null);
   const [detailId,    setDetailId]   = useState(null);
+  const [erroreCaricamento, setErroreCaricamento] = useState(false);
+  const richiestaDati = useRef(0);
   const [toast,       setToast]      = useState(null);
   const [drawer,      setDrawer]     = useState(false);
   const [showInstall,       setShowInstall]      = useState(()=>!localStorage.getItem("din_onboarding_done"));
@@ -4176,8 +4190,17 @@ export default function App() {
   };
 
   const loadInstructor = async () => {
-    const {data:{user}} = await supabase.auth.getUser();
-    const {data} = await supabase.from("instructors").select("*").eq("id", user.id).single();
+    const {data:{user}, error: errUtente} = await supabase.auth.getUser();
+    if(!user){
+      // Sessione scaduta: logout pulito. Errore di rete: si resta dentro e si offre «Riprova».
+      const scaduta = !errUtente || errUtente.name==="AuthSessionMissingError" || errUtente.status===401 || errUtente.status===403;
+      if(scaduta){ showToast("Sessione scaduta: accedi di nuovo", T.red); await supabase.auth.signOut(); return; }
+      console.error("loadInstructor:", errUtente);
+      setErroreCaricamento(true);
+      return;
+    }
+    const {data, error} = await supabase.from("instructors").select("*").eq("id", user.id).single();
+    if(error && error.code !== "PGRST116"){ console.error("loadInstructor:", error); setErroreCaricamento(true); return; }
     if(!data) return;
     const meta = user?.user_metadata || {};
     const updates = {};
@@ -4195,11 +4218,19 @@ export default function App() {
   };
 
   const loadData = async () => {
+    const n = ++richiestaDati.current;
     const [s, e, g] = await Promise.all([
       fetchAll("students", "created_at"),
       fetchAll("exams", "data"),
       fetchAll("guides", "data"),
     ]);
+    if(n !== richiestaDati.current) return; // risposta di una richiesta più vecchia: si scarta (R6)
+    if(s.error || e.error || g.error){
+      console.error("loadData:", s.error || e.error || g.error);
+      setErroreCaricamento(true);
+      return;
+    }
+    setErroreCaricamento(false);
     if(s.data) setStudents(s.data.map(r=>({...r, id: r.id})));
     if(e.data) setExams(e.data.map(r=>({...r, id: r.id, sid: r.student_id})));
     if(g.data) setGuides(g.data.map(r=>({...r, id: r.id, sid: r.student_id})));
@@ -4545,10 +4576,12 @@ export default function App() {
           <Header onMenu={()=>setDrawer(true)} initials={initials(instructor?.nome||"", instructor?.cognome||"")}/>
           <AvvisoBanner/>
           <div style={{flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch"}}>
-            {active==="dashboard" && !editStudent && !editExam && !guideOpen && !examOpen && !studentOpen && !detailId && (
+            {active==="dashboard" && !erroreCaricamento && !editStudent && !editExam && !guideOpen && !examOpen && !studentOpen && !detailId && (
               <SchedaQuestionario key={session.user.id} uid={session.user.id} creatoIl={session.user.created_at} showToast={showToast}/>
             )}
-            {renderScreen()}
+            {erroreCaricamento && !SCHERMATE_SENZA_DATI.includes(active) && !editStudent && !editExam && !guideOpen && !examOpen && !studentOpen
+              ? <ErroreCaricamento onRiprova={()=>{ setErroreCaricamento(false); loadInstructor(); loadData(); }}/>
+              : renderScreen()}
           </div>
           <BottomNav active={navActive} onNav={handleNav}/>
           {toast&&<Toast msg={toast.msg} color={toast.color}/>}
