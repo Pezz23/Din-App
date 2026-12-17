@@ -82,6 +82,7 @@ Il test locale scrive sul DB di produzione: testare **solo con un account istrut
 5. **Flusso di rilascio** (ogni push su `main` va subito in produzione):
    modifica → `npm run build` senza errori → test di Mattia in `npm run dev` (anche `-- --host` per provare da telefono) → commit → push **solo quando Mattia lo chiede esplicitamente** → verifica che la nuova versione sia online (cercare `APP_VERSION` nel bundle live).
    Un lotto per deploy, preferibilmente la sera (gli istruttori usano l'app di giorno). Nei commit non includere `.DS_Store` né file in `node_modules`.
+   **Con il reparto App di AroS (dal giro 1.03, Mattia 17/12/2026):** il lavoro si fa sulla copia `~/Desktop/CW/App/din-app/`, ramo `pezz/<tema>`, senza `.env`. Push: **sì, solo così** — merge `--ff-only` del ramo su `main` e push di `main` (= produzione), solo con il sì di Mattia in chat al cancello di consegna di quel rilascio, di sera, un lotto per rilascio (niente anteprima: decisione D4 B del 17/12/2026); poi verifica di `APP_VERSION` nel bundle online e prova di Mattia con un account istruttore di prova; se qualcosa non va, Vercel → Promote della versione prima. Mai `--force`, mai push di altri rami, mai altri repo.
 6. Lingua: UI, codice di dominio e comunicazione in **italiano**.
 7. Mai chiedere API key o segreti in chat.
 

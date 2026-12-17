@@ -1,0 +1,3 @@
+.pezz/
+.env*
+!.env.example
