@@ -478,7 +478,7 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpen
   const pct      = conclusi.length>0 ? Math.round(prom/conclusi.length*100) : 0;
 
   // guide e esami di oggi
-  const todayISO = new Date().toISOString().slice(0,10);
+  const todayISO = oggiLocale();
   const guideOggi = guides
     .filter(g => g.data === todayISO)
     .sort((a,b) => (a.ora||"").localeCompare(b.ora||""));
@@ -1029,7 +1029,7 @@ const GuidesList = ({students, guides, onNewGuide, onEditGuide}) => {
 const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide, onDelete}) => {
   const isEdit = !!editGuide;
   const now = new Date();
-  const todayISO = now.toISOString().slice(0,10);
+  const todayISO = isoLocale(now);
   const nowTime  = now.toTimeString().slice(0,5);
 
   const [selId, setSel]   = useState(isEdit ? editGuide.sid : (presetStudentId||null));
@@ -1310,7 +1310,7 @@ const ExamsList = ({students, exams, onNewExam, onEditExam}) => {
   const [filterAn, setFAn]  = useState("Tutti");
   const [filterSe, setFSe]  = useState("Tutte");
 
-  const todayISO = new Date().toISOString().slice(0,10);
+  const todayISO = oggiLocale();
   const ESITO_CHIPS = ["TUTTI","IN PROGRAMMA","PROMOSSO","BOCCIATO","INTERROTTO"];
   const esitoMap = {"IN PROGRAMMA":"In programma","PROMOSSO":"Promosso","BOCCIATO":"Bocciato","INTERROTTO":"Interrotto"};
 
@@ -1441,7 +1441,7 @@ const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
   const [confirm,   setConfirm]  = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const todayISO = new Date().toISOString().slice(0,10);
+  const todayISO = oggiLocale();
   const isFuture = exam.data > todayISO;
 
   const EsitoBtn = ({val,color,icon,label}) => (
@@ -1576,7 +1576,7 @@ const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
 /* ─── NEW EXAM ───────────────────────────────────────────────────────────────── */
 const NewExam = ({students,guides,exams,onSave,onBack}) => {
   const now = new Date();
-  const todayISO = now.toISOString().slice(0,10);
+  const todayISO = isoLocale(now);
   const nowTime  = now.toTimeString().slice(0,5);
 
   const [sSearch, setSS] = useState("");
@@ -3161,7 +3161,7 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
   const [period,           setPeriod]           = useState(30);
   const [type,             setType]             = useState("entrambi"); // esami | guide | entrambi
   const [excludeProgramma, setExcludeProgramma] = useState(true);
-  const todayISO = new Date().toISOString().slice(0,10);
+  const todayISO = oggiLocale();
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo,   setDateTo]   = useState(todayISO);
   const PERIODS = [
@@ -3302,7 +3302,7 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
     XLSX.utils.book_append_sheet(wb, wsSum, "Riepilogo");
 
     // download
-    const dateStr = new Date().toISOString().slice(0,10);
+    const dateStr = oggiLocale();
     const suffix  = type==="esami" ? "esami" : type==="guide" ? "guide" : "completo";
     XLSX.writeFile(wb, `DIN_${suffix}_${dateStr}.xlsx`);
   };
@@ -4121,7 +4121,7 @@ export default function App() {
     saving.current = true;
     const uid = session.user.id;
     const isEdit = !!editGuide;
-    const todayISO = new Date().toISOString().slice(0,10);
+    const todayISO = oggiLocale();
     const safeStatus = guide.data > todayISO ? "in_programma" : guide.status;
     const payload = {
       instructor_id: uid,
