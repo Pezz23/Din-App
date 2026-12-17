@@ -3943,14 +3943,16 @@ export default function App() {
     const uid = session.user.id;
     let studentId = exam.sid;
     if(newSt){
-      const {data} = await supabase.from("students")
+      // Ramo non usato oggi: NewExam chiama sempre onSave(exam, null). Solo il controllo di error (giro 1.03).
+      const {data: st, error: stErr} = await supabase.from("students")
         .insert({...newSt, instructor_id: uid, stato: "Prenotato"})
         .select().single();
-      if(data){ setStudents(p=>[...p,{...data,id:data.id}]); studentId = data.id; }
-    } else {
-      // esame in programma → allievo passa a "Prenotato"
-      await supabase.from("students").update({stato:"Prenotato"}).eq("id", exam.sid);
-      setStudents(p=>p.map(s=> s.id===exam.sid ? {...s,stato:"Prenotato"} : s));
+      if(stErr || !st){
+        saving.current = false;
+        showToast("Errore nel salvataggio — riprova", T.red);
+        return;
+      }
+      setStudents(p=>[...p,{...st,id:st.id}]); studentId = st.id;
     }
     const {data, error} = await supabase.from("exams")
       .insert({
@@ -3966,11 +3968,23 @@ export default function App() {
       showToast("Errore nel salvataggio — riprova", T.red);
       return;
     }
-    saving.current = false;
     setExams(p=>[...p,{...data, id:data.id, sid:data.student_id}]);
+    // Lo stato dell'allievo cambia solo dopo l'esame salvato, e solo secondo l'esito (REV-001).
+    let statoOk = true;
+    const nuovoStato = statoDopoEsito(exam.esito);
+    if(nuovoStato){
+      const {data: st, error: stErr} = await supabase.from("students")
+        .update({stato: nuovoStato}).eq("id", studentId).select().single();
+      if(stErr || !st) statoOk = false;
+      else setStudents(p=>p.map(s=> s.id===st.id ? {...s,stato:st.stato} : s));
+    } else if(exam.esito==="Bocciato"){
+      setPendingBocciato(studentId);
+    }
+    saving.current = false;
     setExamOpen(false);
     setActive("exams");
-    showToast("Esame salvato ✓");
+    if(statoOk) showToast("Esame salvato ✓");
+    else showToast("Esame salvato, ma lo stato dell'allievo non è aggiornato — riprova dalla scheda", T.orange);
   };
 
   const saving = useRef(false);
