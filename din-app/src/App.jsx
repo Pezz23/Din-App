@@ -4082,9 +4082,23 @@ export default function App() {
     const {error} = await supabase.from("exams").delete().eq("id", exam.id);
     if(error){ showToast("Errore nell'eliminazione — riprova", T.red); return; }
     setExams(p=>p.filter(e=>e.id!==exam.id));
+    // L'allievo non resta "Prenotato" senza esami in programma (REV-004).
+    let statoOk = true;
+    const allievo = students.find(s=>s.id===exam.sid);
+    if(allievo){
+      const restanti = exams.filter(e=>e.id!==exam.id && e.sid===exam.sid);
+      const nuovoStato = statoDopoCancellazione(restanti, allievo.stato);
+      if(nuovoStato!==allievo.stato){
+        const {data: st, error: stErr} = await supabase.from("students")
+          .update({stato: nuovoStato}).eq("id", allievo.id).select().single();
+        if(stErr || !st) statoOk = false;
+        else setStudents(p=>p.map(s=>s.id===st.id?{...s,stato:st.stato}:s));
+      }
+    }
     setEditExam(null);
     setActive("exams");
-    showToast("Esame eliminato", T.orange);
+    if(statoOk) showToast("Esame eliminato", T.orange);
+    else showToast("Esame eliminato, ma lo stato dell'allievo non è aggiornato — riprova dalla scheda", T.orange);
   };
 
   const handleDeleteGuide = async (guide) => {
