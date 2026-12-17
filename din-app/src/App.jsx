@@ -4087,6 +4087,7 @@ export default function App() {
   const [editGuide,   setEditGuide]  = useState(null);
   const [detailId,    setDetailId]   = useState(null);
   const [erroreCaricamento, setErroreCaricamento] = useState(false);
+  const [offline, setOffline] = useState(()=>typeof navigator!=="undefined" && navigator.onLine===false);
   const richiestaDati = useRef(0);
   const [toast,       setToast]      = useState(null);
   const [drawer,      setDrawer]     = useState(false);
@@ -4154,6 +4155,15 @@ export default function App() {
     if(!uidSessione) return;
     loadInstructor();
     loadData();
+  },[uidSessione]);
+
+  // Rete: avviso quando manca; al ritorno ricarica i dati (P16-17).
+  useEffect(()=>{
+    const via   = () => setOffline(true);
+    const torna = () => { setOffline(false); if(uidSessione){ loadInstructor(); loadData(); } };
+    window.addEventListener("offline", via);
+    window.addEventListener("online", torna);
+    return ()=>{ window.removeEventListener("offline", via); window.removeEventListener("online", torna); };
   },[uidSessione]);
 
   // se detailId punta a un allievo eliminato, torna alla lista (solo dopo il caricamento iniziale)
@@ -4576,6 +4586,11 @@ export default function App() {
       {session && !showResetPassword && !showInstall && (
         <div style={{maxWidth:430,margin:"0 auto",height:"100vh",background:T.bg,position:"relative",display:"flex",flexDirection:"column"}}>
           <Header onMenu={()=>setDrawer(true)} initials={initials(instructor?.nome||"", instructor?.cognome||"")}/>
+          {offline && (
+            <div role="status" style={{margin:"8px 16px 0",padding:"10px 14px",borderRadius:12,background:`${T.orange}18`,border:`1px solid ${T.orange}50`,color:T.pri,fontSize:13,fontWeight:700,flexShrink:0}}>
+              Sei offline: i dati potrebbero non essere aggiornati
+            </div>
+          )}
           <AvvisoBanner/>
           <div style={{flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch"}}>
             {active==="dashboard" && !erroreCaricamento && !editStudent && !editExam && !guideOpen && !examOpen && !studentOpen && !detailId && (
