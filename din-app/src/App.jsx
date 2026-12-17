@@ -422,6 +422,7 @@ const ConnectionRequests = ({instructorId, onLinked, refreshKey}) => {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading]   = useState(true);
   const [busyId, setBusyId]     = useState(null);
+  const [errore, setErrore]     = useState(null);
 
   const load = async () => {
     const {data} = await supabase
@@ -435,23 +436,40 @@ const ConnectionRequests = ({instructorId, onLinked, refreshKey}) => {
 
   useEffect(()=>{ load(); }, [instructorId, refreshKey]);
 
+  // Due scritture controllate: la scuola si collega solo se la richiesta si è aggiornata (3.4).
   const respond = async (req, accept) => {
-    setBusyId(req.id);
-    await supabase.from("connection_requests")
+    setBusyId(req.id); setErrore(null);
+    const {error: e1} = await supabase.from("connection_requests")
       .update({status: accept ? "approved" : "rejected", responded_at: new Date().toISOString()})
       .eq("id", req.id);
+    if(e1){
+      console.error("respond:", e1);
+      setErrore("Risposta non salvata. Controlla la connessione e riprova.");
+      setBusyId(null);
+      return;
+    }
     if(accept){
-      await supabase.from("instructors").update({school_id: req.school_id}).eq("id", instructorId);
+      const {error: e2} = await supabase.from("instructors").update({school_id: req.school_id}).eq("id", instructorId);
+      if(e2){
+        console.error("respond:", e2);
+        setErrore("Richiesta approvata, ma il collegamento all'autoscuola non è riuscito. Scrivi a info@dinitalia.it.");
+        setBusyId(null);
+        load();
+        return;
+      }
       onLinked && onLinked(req.school_id);
     }
     setBusyId(null);
     load();
   };
 
-  if(loading || requests.length===0) return null;
+  if(loading || (requests.length===0 && !errore)) return null;
 
   return (
     <div style={{margin:"0 16px 16px"}}>
+      {errore && (
+        <div role="alert" style={{marginBottom:10,padding:"12px 14px",borderRadius:12,background:"rgba(239,68,68,.1)",border:"1px solid rgba(239,68,68,.3)",color:T.red,fontSize:13,fontWeight:700}}>{errore}</div>
+      )}
       {requests.map(r=>(
         <div key={r.id} style={{
           background:`${T.blue}15`, border:`1px solid ${T.blue}40`,
@@ -4173,32 +4191,39 @@ export default function App() {
     }
   },[detailId, students]);
 
+  // Errori gestiti senza bloccare il login (3.5): un invito non riuscito resta «pending» e si riprova al prossimo accesso.
   const linkPendingInvites = async (instructorId, email) => {
-    const { data: invites } = await supabase
-      .from("instructor_invites")
-      .select("*")
-      .eq("status", "pending")
-      .ilike("email", email);
-    if(!invites || invites.length===0) return;
-    for(const inv of invites){
-      const { data: existing } = await supabase
-        .from("connection_requests")
-        .select("id")
-        .eq("school_id", inv.school_id)
-        .eq("instructor_id", instructorId)
-        .maybeSingle();
-      if(!existing){
-        await supabase.from("connection_requests").insert({
-          school_id: inv.school_id,
-          instructor_id: instructorId,
-          status: "pending",
-        });
+    try {
+      const { data: invites, error } = await supabase
+        .from("instructor_invites")
+        .select("*")
+        .eq("status", "pending")
+        .ilike("email", email);
+      if(error){ console.error("linkPendingInvites:", error); return; }
+      if(!invites || invites.length===0) return;
+      for(const inv of invites){
+        const { data: existing, error: eEs } = await supabase
+          .from("connection_requests")
+          .select("id")
+          .eq("school_id", inv.school_id)
+          .eq("instructor_id", instructorId)
+          .maybeSingle();
+        if(eEs){ console.error("linkPendingInvites:", eEs); continue; }
+        if(!existing){
+          const { error: eIns } = await supabase.from("connection_requests").insert({
+            school_id: inv.school_id,
+            instructor_id: instructorId,
+            status: "pending",
+          });
+          if(eIns){ console.error("linkPendingInvites:", eIns); continue; }
+        }
+        const { error: eUpd } = await supabase.from("instructor_invites")
+          .update({status:"accepted"})
+          .eq("id", inv.id);
+        if(eUpd) console.error("linkPendingInvites:", eUpd);
       }
-      await supabase.from("instructor_invites")
-        .update({status:"accepted"})
-        .eq("id", inv.id);
-    }
-    setRequestsRefreshKey(k => k + 1);
+      setRequestsRefreshKey(k => k + 1);
+    } catch(e) { console.error("linkPendingInvites:", e); }
   };
 
   const loadInstructor = async () => {
