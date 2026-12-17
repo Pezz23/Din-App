@@ -4185,6 +4185,7 @@ export default function App() {
     closeGuide();
     setDetailId(null);
     setEditStudent(null);
+    setEditExam(null); // da "Inserisci esito" la navigazione funziona (REV-003)
     setExamOpen(false);
     setStudentOpen(false);
     setActive(id);
