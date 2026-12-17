@@ -7,6 +7,8 @@
 
 ## ▶ Ripresa sessione — DA QUI
 
+**Giro 1.03 con il reparto App di AroS (dal 17/12/2026):** si lavora sulla copia `~/Desktop/CW/App/din-app/`, ramo `pezz/giro-1.03`; SPEC, piano e registro in `.pezz/` di quella copia (fuori da git); stato del giro in `AroS/esperimenti/din/app.md`. Rilascio 1.03.01 (esami e stati dell'allievo: REV-001, 003, 004 e lotti 3.1-3.3) pronto, in attesa del sì di Mattia.
+
 Ultima sessione: 2026-12-04. Avviso aggiornamenti online su entrambe le app (Lotto A ✅).
 
 **Prossimo passo — in attesa di Mattia:**
@@ -82,9 +84,9 @@ Problema: `loadData()` e i refetch `fresh` in `handleSaveExam`, `handleSaveStude
 
 ### Lotto 3 — Scritture senza controllo errori · v1.02.74+ (un fix per versione)
 Stesso schema del bug storico `handleUpdate*`: la UI si aggiorna anche se Supabase rifiuta la scrittura.
-- [ ] 3.1 `handleSetStato`: controllare `error` prima di `setStudents`
-- [ ] 3.2 `handleSaveExam`: update `stato:"Prenotato"` dell'allievo senza controllo
-- [ ] 3.3 Registrazione esito: update `stato:"Promosso"` dell'allievo senza controllo
+- [x] 3.1 (1.03.01) `handleSetStato`: controllare `error` prima di `setStudents`
+- [x] 3.2 (1.03.01) `handleSaveExam`: update `stato:"Prenotato"` dell'allievo senza controllo
+- [x] 3.3 (1.03.01) Registrazione esito: update `stato:"Promosso"` dell'allievo senza controllo
 - [ ] 3.4 `ConnectionRequests.respond`: controllare entrambe le scritture e mostrare un errore; non collegare la scuola se l'aggiornamento della richiesta fallisce
 - [ ] 3.5 `linkPendingInvites`: gestire gli errori (ora fallisce in silenzio)
 - [ ] 3.6 Audit finale di tutti gli handler `handle*` rimasti
