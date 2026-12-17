@@ -2547,7 +2547,8 @@ const Calendar = ({students, guides, exams, onBack, onNewGuide, onNewExam, uid})
   // Promemoria manuali {id,date,title,type,note}: restano su questo telefono (localStorage per utente, REV-007).
   const keyProm = uid ? `din_promemoria_${uid}` : null;
   const [notes, setNotes]   = useState(()=>{ const v = keyProm ? leggiLS(keyProm) : null; return Array.isArray(v) ? v : []; });
-  useEffect(()=>{ if(keyProm) scriviLS(keyProm, notes); }, [keyProm, notes]);
+  const [promNonSalvati, setPromNonSalvati] = useState(false);
+  useEffect(()=>{ if(keyProm) setPromNonSalvati(!scriviLS(keyProm, notes)); }, [keyProm, notes]);
   const [showAdd, setShowAdd] = useState(false);
   const [newNote, setNewNote] = useState({title:"",type:"Altro",note:""});
 
@@ -2687,6 +2688,11 @@ const Calendar = ({students, guides, exams, onBack, onNewGuide, onNewExam, uid})
           </button>
         </div>
         <div style={{fontSize:11.5,color:T.sec,margin:"-4px 0 10px"}}>I promemoria restano salvati solo su questo telefono.</div>
+        {promNonSalvati && (
+          <div role="alert" style={{margin:"0 0 10px",padding:"10px 12px",borderRadius:12,background:"rgba(239,68,68,.1)",border:"1px solid rgba(239,68,68,.3)",color:T.red,fontSize:12.5,fontWeight:700}}>
+            Questo telefono non lascia salvare i promemoria (memoria piena o navigazione privata): si perdono quando chiudi l'app.
+          </div>
+        )}
 
         {selEvents.length===0 ? (
           <div style={{background:T.card,borderRadius:14,border:`1px solid ${T.border}`,padding:24,textAlign:"center",color:T.sec,fontSize:13}}>
@@ -3750,7 +3756,7 @@ const DrawerMenu = ({open,onClose,setActive,onLogout}) => (
 /* ─── CONTATTACI E QUESTIONARIO (giro 1.03) ──────────────────────────────────── */
 // localStorage può rifiutare (Safari privato): mai un errore per l'utente.
 const leggiLS = key => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch { return null; } };
-const scriviLS = (key, val) => { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} };
+const scriviLS = (key, val) => { try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch { return false; } };
 const MAX_TESTO = 2000;
 const MSG_INVIO = "Non siamo riusciti a inviare. Il testo è ancora qui: riprova";
 // Avviso email a info@dinitalia.it, solo DOPO il salvataggio nella tabella (la tabella è la fonte).
