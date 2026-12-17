@@ -4287,6 +4287,7 @@ export default function App() {
   // Stato dell'allievo: scrittura con lettura di ritorno e un secondo tentativo (giro 1.03).
   const MSG_STATO = "lo stato dell'allievo non è aggiornato. Controlla la rete; se resta sbagliato scrivi a info@dinitalia.it";
   const aggiornaStatoAllievo = async (id, stato) => {
+    richiestaDati.current++;
     for(let i=0; i<2; i++){
       const {data, error} = await supabase.from("students").update({stato}).eq("id", id).select().single();
       if(!error && data){ setStudents(p=>p.map(s=>s.id===data.id?{...s,stato:data.stato}:s)); return true; }
@@ -4295,6 +4296,7 @@ export default function App() {
   };
 
   const handleSaveExam = async (exam, newSt) => {
+    richiestaDati.current++; // una lettura partita prima di questa scrittura si scarta (R6)
     if(saving.current) return;
     saving.current = true;
     const uid = session.user.id;
@@ -4344,6 +4346,7 @@ export default function App() {
   const saving = useRef(false);
 
   const handleSaveStudent = async (student) => {
+    richiestaDati.current++; // una lettura partita prima di questa scrittura si scarta (R6)
     if(saving.current) return;
     saving.current = true;
     const {data, error} = await supabase.from("students")
@@ -4363,6 +4366,7 @@ export default function App() {
   };
 
   const handleUpdateStudent = async (student) => {
+    richiestaDati.current++; // una lettura partita prima di questa scrittura si scarta (R6)
     if(saving.current) return;
     saving.current = true;
     const {data, error} = await supabase.from("students")
@@ -4386,6 +4390,7 @@ export default function App() {
   };
 
   const handleUpdateExam = async (exam) => {
+    richiestaDati.current++; // una lettura partita prima di questa scrittura si scarta (R6)
     if(saving.current) return;
     saving.current = true;
     const {data, error} = await supabase.from("exams")
@@ -4410,6 +4415,7 @@ export default function App() {
 
   const statoInCorso = useRef(false);
   const handleSetStato = async (studentId, stato) => {
+    richiestaDati.current++; // una lettura partita prima di questa scrittura si scarta (R6)
     if(statoInCorso.current) return; // doppio tocco nella finestra Bocciato
     statoInCorso.current = true;
     const ok = await aggiornaStatoAllievo(studentId, stato);
@@ -4420,6 +4426,7 @@ export default function App() {
   };
 
   const handleDeleteStudent = async (student) => {
+    richiestaDati.current++; // una lettura partita prima di questa scrittura si scarta (R6)
     if(!window.confirm(`Eliminare ${student.nome} ${student.cognome}? Tutti i suoi dati verranno cancellati.`)) return;
     const {error} = await supabase.from("students").delete().eq("id", student.id);
     if(error){ showToast("Errore nell'eliminazione — riprova", T.red); return; }
@@ -4433,6 +4440,7 @@ export default function App() {
   };
 
   const handleDeleteExam = async (exam) => {
+    richiestaDati.current++; // una lettura partita prima di questa scrittura si scarta (R6)
     const {data: tolti, error} = await supabase.from("exams").delete().eq("id", exam.id).select();
     if(error || !tolti || tolti.length!==1){ showToast("Errore nell'eliminazione — riprova", T.red); return; }
     setExams(p=>p.filter(e=>e.id!==exam.id));
@@ -4453,6 +4461,7 @@ export default function App() {
   };
 
   const handleDeleteGuide = async (guide) => {
+    richiestaDati.current++; // una lettura partita prima di questa scrittura si scarta (R6)
     if(!window.confirm("Eliminare questa guida?")) return;
     const {error} = await supabase.from("guides").delete().eq("id", guide.id);
     if(error){ showToast("Errore nell'eliminazione — riprova", T.red); return; }
@@ -4463,6 +4472,7 @@ export default function App() {
   };
 
   const handleSaveGuide = async (guide) => {
+    richiestaDati.current++; // una lettura partita prima di questa scrittura si scarta (R6)
     if(saving.current) return;
     saving.current = true;
     const uid = session.user.id;
