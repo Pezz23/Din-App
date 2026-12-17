@@ -4106,7 +4106,10 @@ export default function App() {
   const [guidePreset, setGuidePreset]= useState(null);
   const [editGuide,   setEditGuide]  = useState(null);
   const [detailId,    setDetailId]   = useState(null);
-  const [erroreCaricamento, setErroreCaricamento] = useState(false);
+  const [erroreCaricamento, setErroreCaricamento] = useState(false); // liste
+  const [erroreIstruttore,  setErroreIstruttore]  = useState(false); // profilo dell'istruttore
+  const richiestaIstruttore = useRef(0);
+  const erroreVisibile = erroreCaricamento || erroreIstruttore;
   const [offline, setOffline] = useState(()=>typeof navigator!=="undefined" && navigator.onLine===false);
   const richiestaDati = useRef(0);
   const [toast,       setToast]      = useState(null);
@@ -4229,17 +4232,21 @@ export default function App() {
   };
 
   const loadInstructor = async () => {
+    const n = ++richiestaIstruttore.current;
     const {data:{user}, error: errUtente} = await supabase.auth.getUser();
+    if(n !== richiestaIstruttore.current) return;
     if(!user){
       // Sessione scaduta: logout pulito. Errore di rete: si resta dentro e si offre «Riprova».
       const scaduta = !errUtente || errUtente.name==="AuthSessionMissingError" || errUtente.status===401 || errUtente.status===403;
       if(scaduta){ showToast("Sessione scaduta: accedi di nuovo", T.red); await supabase.auth.signOut(); return; }
       console.error("loadInstructor:", errUtente);
-      setErroreCaricamento(true);
+      setErroreIstruttore(true);
       return;
     }
     const {data, error} = await supabase.from("instructors").select("*").eq("id", user.id).single();
-    if(error && error.code !== "PGRST116"){ console.error("loadInstructor:", error); setErroreCaricamento(true); return; }
+    if(n !== richiestaIstruttore.current) return;
+    if(error && error.code !== "PGRST116"){ console.error("loadInstructor:", error); setErroreIstruttore(true); return; }
+    setErroreIstruttore(false);
     if(!data) return;
     const meta = user?.user_metadata || {};
     const updates = {};
@@ -4630,11 +4637,11 @@ export default function App() {
           )}
           <AvvisoBanner/>
           <div style={{flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch"}}>
-            {active==="dashboard" && !erroreCaricamento && !editStudent && !editExam && !guideOpen && !examOpen && !studentOpen && !detailId && (
+            {active==="dashboard" && !erroreVisibile && !editStudent && !editExam && !guideOpen && !examOpen && !studentOpen && !detailId && (
               <SchedaQuestionario key={session.user.id} uid={session.user.id} creatoIl={session.user.created_at} showToast={showToast}/>
             )}
-            {erroreCaricamento && !SCHERMATE_SENZA_DATI.includes(active) && !editStudent && !editExam && !guideOpen && !examOpen && !studentOpen
-              ? <ErroreCaricamento onRiprova={()=>{ setErroreCaricamento(false); loadInstructor(); loadData(); }}/>
+            {erroreVisibile && !SCHERMATE_SENZA_DATI.includes(active) && !editStudent && !editExam && !guideOpen && !examOpen && !studentOpen
+              ? <ErroreCaricamento onRiprova={()=>{ setErroreCaricamento(false); setErroreIstruttore(false); loadInstructor(); loadData(); }}/>
               : renderScreen()}
           </div>
           <BottomNav active={navActive} onNav={handleNav}/>
