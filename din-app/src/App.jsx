@@ -4148,11 +4148,13 @@ export default function App() {
   },[session]);
 
   // ─── Carica profilo e dati quando session cambia ───
+  // Dipende dall'id dell'utente, non dall'oggetto session: il rinnovo del token non ricarica tutto (REV-006).
+  const uidSessione = session?.user?.id;
   useEffect(()=>{
-    if(!session) return;
+    if(!uidSessione) return;
     loadInstructor();
     loadData();
-  },[session]);
+  },[uidSessione]);
 
   // se detailId punta a un allievo eliminato, torna alla lista (solo dopo il caricamento iniziale)
   useEffect(()=>{
