@@ -3761,7 +3761,7 @@ const DrawerMenu = ({open,onClose,setActive,onLogout}) => (
 );
 
 /* ─── CONTATTACI E QUESTIONARIO (giro 1.03) ──────────────────────────────────── */
-// localStorage può rifiutare (Safari privato): mai un errore per l'utente.
+// localStorage può rifiutare (Safari privato): leggiLS dà null, scriviLS dà false (chi chiama decide se avvisare).
 const leggiLS = key => { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch { return null; } };
 const scriviLS = (key, val) => { try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch { return false; } };
 const MAX_TESTO = 2000;
@@ -3770,18 +3770,19 @@ const MSG_INVIO = "Non siamo riusciti a inviare. Il testo è ancora qui: riprova
 // Senza chiave non si manda niente; se Web3Forms rifiuta, l'errore va solo in console.
 const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || "";
 const avvisaEmail = async (oggetto, campi) => {
+  let timer;
   if(!WEB3FORMS_KEY){ console.warn("Web3Forms: VITE_WEB3FORMS_KEY assente, nessuna email (salvato solo nella tabella)"); return; }
   try {
     const ctrl = new AbortController();
-    const timer = setTimeout(()=>ctrl.abort(), 10000);
+    timer = setTimeout(()=>ctrl.abort(), 10000);
     const r = await fetch("https://api.web3forms.com/submit", {
       method:"POST", signal: ctrl.signal,
       headers:{"Content-Type":"application/json", Accept:"application/json"},
       body: JSON.stringify({access_key: WEB3FORMS_KEY, subject: oggetto, from_name: "App DIN", ...campi}),
     });
-    clearTimeout(timer);
     if(!r.ok) console.error("Web3Forms: risposta", r.status);
   } catch(e) { console.error("Web3Forms:", e); }
+  finally { clearTimeout(timer); }
 };
 
 const Scelta = ({attivo, onClick, children, disabled, ariaLabel}) => (
@@ -3991,6 +3992,7 @@ const SchedaQuestionario = ({uid, creatoIl, showToast}) => {
           {errore && (
             <div role="alert" style={{marginTop:10,padding:"10px 12px",borderRadius:12,background:"rgba(239,68,68,.1)",border:"1px solid rgba(239,68,68,.3)",color:T.red,fontSize:13,fontWeight:700}}>{errore}</div>
           )}
+          {vuoto && <div style={{fontSize:12,color:T.sec,marginTop:8}}>Rispondi ad almeno una domanda o scrivi un consiglio per inviare.</div>}
           <div style={{display:"flex",gap:10,marginTop:12}}>
             <button onClick={nonOra} disabled={invio} style={{flex:1,padding:13,borderRadius:12,background:"transparent",border:`1px solid ${T.border}`,color:T.sec,fontSize:14,fontWeight:700,cursor:"pointer"}}>Non ora</button>
             <button onClick={invia} disabled={fermo} style={{flex:2,padding:13,borderRadius:12,background:T.blue,border:"none",color:"#fff",fontSize:14,fontWeight:800,cursor:fermo?"default":"pointer",opacity:fermo?0.5:1}}>{invio?"Invio in corso…":"Invia"}</button>
