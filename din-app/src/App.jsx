@@ -783,9 +783,8 @@ const StudentDetail = ({student, guides, exams, onBack, onNewGuide, onEdit, onSe
   const myGuides = guides.filter(g=>g.sid===student.id).sort((a,b)=>b.num-a.num);
   const myExams  = exams.filter(e=>e.sid===student.id);
 
-  const oggi = new Date(); oggi.setHours(0,0,0,0);
-  const scadFR = student.foglio_rosa_scadenza ? new Date(student.foglio_rosa_scadenza) : null;
-  const giorniFR = scadFR ? Math.ceil((scadFR - oggi) / (1000*60*60*24)) : null;
+  // Date locali, non UTC: scaduto ieri → "SCADUTO", oggi → "scade oggi" (REV-002).
+  const giorniFR = giorniA(student.foglio_rosa_scadenza, oggiLocale());
   const frScaduto    = giorniFR !== null && giorniFR < 0;
   const frInScadenza = giorniFR !== null && giorniFR >= 0 && giorniFR <= 30;
   const statoCfg = {
@@ -827,7 +826,7 @@ const StudentDetail = ({student, guides, exams, onBack, onNewGuide, onEdit, onSe
                 {frScaduto||frInScadenza ? "⚠️ " : "📄 "}
                 Foglio rosa: {fmtDate(student.foglio_rosa_scadenza)}
                 {frScaduto && " — SCADUTO"}
-                {frInScadenza && ` — scade tra ${giorniFR} ${giorniFR===1?"giorno":"giorni"}`}
+                {frInScadenza && ` — ${etichettaScadenza(student.foglio_rosa_scadenza, oggiLocale())}`}
               </div>
             )}
             <div style={{marginTop:8,display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
