@@ -4037,18 +4037,24 @@ export default function App() {
     const {data, error} = await supabase.from("exams")
       .update({esito: exam.esito, motivo: exam.motivo, dettaglio: exam.dettaglio, note: exam.note})
       .eq("id", exam.id).select().single();
-    saving.current = false;
-    if(error || !data){ showToast("Errore nel salvataggio — riprova", T.red); return; }
+    if(error || !data){ saving.current = false; showToast("Errore nel salvataggio — riprova", T.red); return; }
     setExams(p=>p.map(e=>e.id===exam.id?{...data,id:data.id,sid:data.student_id}:e));
-    if(exam.esito==="Promosso"){
-      await supabase.from("students").update({stato:"Promosso"}).eq("id",exam.sid);
-      setStudents(p=>p.map(s=>s.id===exam.sid?{...s,stato:"Promosso"}:s));
+    // Stessa regola di handleSaveExam; Interrotto → "In corso" (REV-004, lotto 3.3).
+    let statoOk = true;
+    const nuovoStato = statoDopoEsito(exam.esito);
+    if(nuovoStato){
+      const {data: st, error: stErr} = await supabase.from("students")
+        .update({stato: nuovoStato}).eq("id", exam.sid).select().single();
+      if(stErr || !st) statoOk = false;
+      else setStudents(p=>p.map(s=>s.id===st.id?{...s,stato:st.stato}:s));
     } else if(exam.esito==="Bocciato"){
       setPendingBocciato(exam.sid);
     }
+    saving.current = false;
     setEditExam(null);
     setActive("exams");
-    showToast("Esito registrato ✓");
+    if(statoOk) showToast("Esito registrato ✓");
+    else showToast("Esito registrato, ma lo stato dell'allievo non è aggiornato — riprova dalla scheda", T.orange);
   };
 
   const handleSetStato = async (studentId, stato) => {
