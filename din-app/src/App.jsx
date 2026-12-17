@@ -84,6 +84,65 @@ const statoCfg = {
   "Interrotto":{bg:"rgba(245,158,11,.12)",  c:T.orange, dot:"#F59E0B"},
 };
 
+/* ─── LOGICA (giro 1.03) ─────────────────────────────────────────────────────── */
+/* Solo calcoli: niente React, niente Supabase. Date sempre in ora locale, "AAAA-MM-GG". */
+const pad2 = n => String(n).padStart(2,"0");
+const isoLocale = d => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const oggiLocale = () => isoLocale(new Date());
+const aggiungiGiorni = (iso, n) => {
+  const [y,m,g] = iso.split("-").map(Number);
+  return isoLocale(new Date(y, m-1, g+n));
+};
+// Giorni da oggiISO a dataISO (negativo = nel passato). null se manca la data.
+const giorniA = (dataISO, oggiISO) => {
+  if(!dataISO) return null;
+  const [y,m,g]    = String(dataISO).slice(0,10).split("-").map(Number);
+  const [y2,m2,g2] = oggiISO.split("-").map(Number);
+  return Math.round((Date.UTC(y,m-1,g) - Date.UTC(y2,m2-1,g2)) / 86400000);
+};
+const etichettaScadenza = (dataISO, oggiISO) => {
+  const n = giorniA(dataISO, oggiISO);
+  if(n===null) return "";
+  if(n<0)   return "scaduto";
+  if(n===0) return "scade oggi";
+  if(n===1) return "scade domani";
+  return `scade tra ${n} giorni`;
+};
+// Stato dell'allievo dopo l'esito di un esame. Bocciato → null: sceglie l'istruttore nella finestra.
+// Interrotto → "In corso" (Mattia, 17/12/2026).
+const statoDopoEsito = esito => ({"In programma":"Prenotato","Promosso":"Promosso","Interrotto":"In corso"})[esito] ?? null;
+// Dopo la cancellazione di un esame: esamiRestanti = esami dell'allievo SENZA quello cancellato.
+const statoDopoCancellazione = (esamiRestanti, statoAttuale) =>
+  statoAttuale==="Prenotato" && !esamiRestanti.some(e=>e.esito==="In programma") ? "In corso" : statoAttuale;
+const prossimoNumeroGuida = guideAllievo => guideAllievo.reduce((m,g)=>Math.max(m, Number(g.num)||0), 0) + 1;
+// Percentuali sulla stessa base: gli esami conclusi (Promosso, Bocciato, Interrotto).
+const percentualiEsiti = esami => {
+  const conclusi = esami.filter(e=>["Promosso","Bocciato","Interrotto"].includes(e.esito));
+  const base = conclusi.length;
+  const pct = k => base ? Math.round(conclusi.filter(e=>e.esito===k).length*100/base) : 0;
+  return {base, promossi:pct("Promosso"), bocciati:pct("Bocciato"), interrotti:pct("Interrotto")};
+};
+// Righe con data tra oggi-n e oggi compresi: il futuro è escluso.
+const filtroUltimiGiorni = (righe, n, oggiISO, campo="data") =>
+  righe.filter(r => { const d = giorniA(r[campo], oggiISO); return d!==null && d<=0 && d>=-n; });
+// Questionario: stato = {prossimo:"AAAA-MM-GG", rinvii:0..2}. Azioni: "primo", "nonOra", "invia".
+const passoQuestionario = (stato, azione, oggiISO, creatoIlISO) => {
+  if(azione==="primo"){
+    if(stato && stato.prossimo) return stato;
+    const creato = creatoIlISO ? isoLocale(new Date(creatoIlISO)) : oggiISO;
+    const base = creato > oggiISO ? creato : oggiISO;
+    return {prossimo: aggiungiGiorni(base, 15), rinvii: 0};
+  }
+  if(azione==="nonOra"){
+    const rinvii = ((stato && stato.rinvii) || 0) + 1;
+    return rinvii >= 3 ? {prossimo: aggiungiGiorni(oggiISO, 30), rinvii: 0}
+                       : {prossimo: aggiungiGiorni(oggiISO, 7),  rinvii};
+  }
+  if(azione==="invia") return {prossimo: aggiungiGiorni(oggiISO, 30), rinvii: 0};
+  return stato;
+};
+const mostraQuestionario = (stato, oggiISO) => !!(stato && stato.prossimo && oggiISO >= stato.prossimo);
+
 /* ─── SVG ICONS ──────────────────────────────────────────────────────────────── */
 const Ico = {
   menu:    <svg width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="3" y1="6"  x2="19" y2="6"/><line x1="3" y1="12" x2="19" y2="12"/><line x1="3" y1="18" x2="19" y2="18"/></svg>,
