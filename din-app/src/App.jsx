@@ -441,11 +441,11 @@ const ConnectionRequests = ({instructorId, onLinked, refreshKey}) => {
   // Due scritture controllate: la scuola si collega solo se la richiesta si è aggiornata (3.4).
   const respond = async (req, accept) => {
     setBusyId(req.id); setErrore(null);
-    const {error: e1} = await supabase.from("connection_requests")
+    const {data: agg, error: e1} = await supabase.from("connection_requests")
       .update({status: accept ? "approved" : "rejected", responded_at: new Date().toISOString()})
-      .eq("id", req.id);
-    if(e1){
-      console.error("respond:", e1);
+      .eq("id", req.id).select("id");
+    if(e1 || !agg || agg.length !== 1){
+      console.error("respond:", e1 || "nessuna riga aggiornata");
       setErrore("Risposta non salvata. Controlla la connessione e riprova.");
       setBusyId(null);
       return;
@@ -4047,7 +4047,7 @@ const ErroreCaricamento = ({onRiprova}) => (
     <button onClick={onRiprova} style={{padding:"13px 28px",borderRadius:12,background:T.blue,border:"none",color:"#fff",fontSize:14,fontWeight:800,cursor:"pointer"}}>Riprova</button>
   </div>
 );
-const SCHERMATE_SENZA_DATI = ["contact","guide","install","legal"];
+const SCHERMATE_SENZA_DATI = ["more","contact","guide","install","legal"];
 
 /* ─── AVVISO (banner informativo) ────────────────────────────────────────────── */
 // Per un nuovo avviso: cambiare `id` (così ricompare anche a chi ha scelto "Non mostrare più").
@@ -4142,6 +4142,8 @@ export default function App() {
       if(event === "PASSWORD_RECOVERY") setShowResetPassword(true);
       setSession(session ?? null);
       if(!session){
+        richiestaDati.current++; richiestaIstruttore.current++; // una lettura dell'utente di prima si scarta
+        setErroreCaricamento(false); setErroreIstruttore(false);
         setInstructor(null);
         setStudents([]); setExams([]); setGuides([]);
       }
@@ -4197,7 +4199,10 @@ export default function App() {
   },[detailId, students]);
 
   // Errori gestiti senza bloccare il login (3.5): un invito non riuscito resta «pending» e si riprova al prossimo accesso.
+  const invitiInCorso = useRef(false);
   const linkPendingInvites = async (instructorId, email) => {
+    if(invitiInCorso.current) return; // mai due giri insieme: niente richieste doppie
+    invitiInCorso.current = true;
     try {
       const { data: invites, error } = await supabase
         .from("instructor_invites")
@@ -4229,6 +4234,7 @@ export default function App() {
       }
       setRequestsRefreshKey(k => k + 1);
     } catch(e) { console.error("linkPendingInvites:", e); }
+    finally { invitiInCorso.current = false; }
   };
 
   const loadInstructor = async () => {
@@ -4605,6 +4611,7 @@ export default function App() {
       {session === null && (
         <div className="auth-scroll" style={{background:T.bg}}>
           <AuthScreen inviteEmail={inviteEmail} inviteNome={inviteNome} inviteCognome={inviteCognome}/>
+          {toast&&<Toast msg={toast.msg} color={toast.color}/>}
         </div>
       )}
       {/* Reset password da link email */}
