@@ -3765,11 +3765,14 @@ const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || "";
 const avvisaEmail = async (oggetto, campi) => {
   if(!WEB3FORMS_KEY){ console.warn("Web3Forms: VITE_WEB3FORMS_KEY assente, nessuna email (salvato solo nella tabella)"); return; }
   try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(()=>ctrl.abort(), 10000);
     const r = await fetch("https://api.web3forms.com/submit", {
-      method:"POST",
+      method:"POST", signal: ctrl.signal,
       headers:{"Content-Type":"application/json", Accept:"application/json"},
       body: JSON.stringify({access_key: WEB3FORMS_KEY, subject: oggetto, from_name: "App DIN", ...campi}),
     });
+    clearTimeout(timer);
     if(!r.ok) console.error("Web3Forms: risposta", r.status);
   } catch(e) { console.error("Web3Forms:", e); }
 };
@@ -3806,14 +3809,15 @@ const Contattaci = ({email, onBack, showToast}) => {
       inCorso.current = false; setInvio(false);
       return;
     }
-    const nomeArg = ARGOMENTI.find(a=>a.v===argomento)?.l || argomento;
-    await avvisaEmail(`DIN — Contattaci: ${nomeArg}`, {
-      argomento: nomeArg, messaggio: riga.testo, versione_app: APP_VERSION,
-      ...(email ? {email} : {}),
-    });
+    // Salvato nella tabella = inviato per l'utente (P4); l'email parte dopo, senza attesa.
     setArgomento(""); setTesto(""); setInviato(true);
     inCorso.current = false; setInvio(false);
     showToast("Messaggio inviato ✓");
+    const nomeArg = ARGOMENTI.find(a=>a.v===argomento)?.l || argomento;
+    avvisaEmail(`DIN — Contattaci: ${nomeArg}`, {
+      argomento: nomeArg, messaggio: riga.testo, versione_app: APP_VERSION,
+      ...(email ? {email} : {}),
+    });
   };
 
   return (
@@ -3926,17 +3930,18 @@ const SchedaQuestionario = ({uid, creatoIl, showToast}) => {
       inCorso.current = false; setInvio(false);
       return;
     }
+    // Salvato = inviato (P4): il ritmo si aggiorna subito, così la scheda non ricompare e non si reinvia.
+    inCorso.current = false; setInvio(false);
+    salva(passoQuestionario(stato, "invia", oggiLocale()));
+    showToast("Grazie per il tuo parere ✓");
     const etichetta = (d, v) => v==null ? "—" : (d.opz.find(o=>o.v===v)?.l ?? String(v));
-    await avvisaEmail("DIN — Cosa ne pensi", {
+    avvisaEmail("DIN — Cosa ne pensi", {
       soddisfazione: riga.soddisfazione==null ? "—" : `${riga.soddisfazione}/5`,
       facilita: etichetta(DOMANDE_Q[1], riga.facilita),
       consiglieresti: etichetta(DOMANDE_Q[2], riga.consiglieresti),
       consigli: riga.consigli || "—",
       versione_app: APP_VERSION,
     });
-    inCorso.current = false; setInvio(false);
-    salva(passoQuestionario(stato, "invia", oggiLocale()));
-    showToast("Grazie per il tuo parere ✓");
   };
 
   const domanda = DOMANDE_Q[passo];
