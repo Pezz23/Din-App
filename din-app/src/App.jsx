@@ -98,7 +98,8 @@ const giorniA = (dataISO, oggiISO) => {
   if(!dataISO) return null;
   const [y,m,g]    = String(dataISO).slice(0,10).split("-").map(Number);
   const [y2,m2,g2] = oggiISO.split("-").map(Number);
-  return Math.round((Date.UTC(y,m-1,g) - Date.UTC(y2,m2-1,g2)) / 86400000);
+  const n = Math.round((Date.UTC(y,m-1,g) - Date.UTC(y2,m2-1,g2)) / 86400000);
+  return Number.isNaN(n) ? null : n;
 };
 const etichettaScadenza = (dataISO, oggiISO) => {
   const n = giorniA(dataISO, oggiISO);
@@ -129,7 +130,8 @@ const filtroUltimiGiorni = (righe, n, oggiISO, campo="data") =>
 const passoQuestionario = (stato, azione, oggiISO, creatoIlISO) => {
   if(azione==="primo"){
     if(stato && stato.prossimo) return stato;
-    const creato = creatoIlISO ? isoLocale(new Date(creatoIlISO)) : oggiISO;
+    const d = creatoIlISO ? new Date(creatoIlISO) : null;
+    const creato = d && !Number.isNaN(d.getTime()) ? isoLocale(d) : oggiISO;
     const base = creato > oggiISO ? creato : oggiISO;
     return {prossimo: aggiungiGiorni(base, 15), rinvii: 0};
   }
@@ -3937,6 +3939,16 @@ export default function App() {
     setTimeout(()=>setToast(null),2800);
   };
 
+  // Stato dell'allievo: scrittura con lettura di ritorno e un secondo tentativo (giro 1.03).
+  const MSG_STATO = "lo stato dell'allievo non è aggiornato. Controlla la rete; se resta sbagliato scrivi a info@dinitalia.it";
+  const aggiornaStatoAllievo = async (id, stato) => {
+    for(let i=0; i<2; i++){
+      const {data, error} = await supabase.from("students").update({stato}).eq("id", id).select().single();
+      if(!error && data){ setStudents(p=>p.map(s=>s.id===data.id?{...s,stato:data.stato}:s)); return true; }
+    }
+    return false;
+  };
+
   const handleSaveExam = async (exam, newSt) => {
     if(saving.current) return;
     saving.current = true;
@@ -3973,10 +3985,7 @@ export default function App() {
     let statoOk = true;
     const nuovoStato = statoDopoEsito(exam.esito);
     if(nuovoStato){
-      const {data: st, error: stErr} = await supabase.from("students")
-        .update({stato: nuovoStato}).eq("id", studentId).select().single();
-      if(stErr || !st) statoOk = false;
-      else setStudents(p=>p.map(s=> s.id===st.id ? {...s,stato:st.stato} : s));
+      statoOk = await aggiornaStatoAllievo(studentId, nuovoStato);
     } else if(exam.esito==="Bocciato"){
       setPendingBocciato(studentId);
     }
@@ -3984,7 +3993,7 @@ export default function App() {
     setExamOpen(false);
     setActive("exams");
     if(statoOk) showToast("Esame salvato ✓");
-    else showToast("Esame salvato, ma lo stato dell'allievo non è aggiornato — riprova dalla scheda", T.orange);
+    else showToast("Esame salvato, ma "+MSG_STATO, T.red);
   };
 
   const saving = useRef(false);
@@ -4043,10 +4052,7 @@ export default function App() {
     let statoOk = true;
     const nuovoStato = statoDopoEsito(exam.esito);
     if(nuovoStato){
-      const {data: st, error: stErr} = await supabase.from("students")
-        .update({stato: nuovoStato}).eq("id", exam.sid).select().single();
-      if(stErr || !st) statoOk = false;
-      else setStudents(p=>p.map(s=>s.id===st.id?{...s,stato:st.stato}:s));
+      statoOk = await aggiornaStatoAllievo(exam.sid, nuovoStato);
     } else if(exam.esito==="Bocciato"){
       setPendingBocciato(exam.sid);
     }
@@ -4054,14 +4060,17 @@ export default function App() {
     setEditExam(null);
     setActive("exams");
     if(statoOk) showToast("Esito registrato ✓");
-    else showToast("Esito registrato, ma lo stato dell'allievo non è aggiornato — riprova dalla scheda", T.orange);
+    else showToast("Esito registrato, ma "+MSG_STATO, T.red);
   };
 
+  const statoInCorso = useRef(false);
   const handleSetStato = async (studentId, stato) => {
-    const {data, error} = await supabase.from("students").update({stato}).eq("id", studentId).select().single();
-    // Se fallisce, la finestra "Bocciato" resta aperta: si può riprovare (lotto 3.1, R10).
-    if(error || !data){ showToast("Stato non aggiornato — riprova", T.red); return; }
-    setStudents(p=>p.map(s=>s.id===data.id?{...s,stato:data.stato}:s));
+    if(statoInCorso.current) return; // doppio tocco nella finestra Bocciato
+    statoInCorso.current = true;
+    const ok = await aggiornaStatoAllievo(studentId, stato);
+    statoInCorso.current = false;
+    // Se fallisce, la finestra "Bocciato" resta aperta: si riprova o si sceglie "Decidi dopo" (lotto 3.1, R10).
+    if(!ok){ showToast("Stato non aggiornato — controlla la rete e riprova", T.red); return; }
     setPendingBocciato(null);
   };
 
@@ -4079,8 +4088,8 @@ export default function App() {
   };
 
   const handleDeleteExam = async (exam) => {
-    const {error} = await supabase.from("exams").delete().eq("id", exam.id);
-    if(error){ showToast("Errore nell'eliminazione — riprova", T.red); return; }
+    const {data: tolti, error} = await supabase.from("exams").delete().eq("id", exam.id).select();
+    if(error || !tolti || tolti.length!==1){ showToast("Errore nell'eliminazione — riprova", T.red); return; }
     setExams(p=>p.filter(e=>e.id!==exam.id));
     // L'allievo non resta "Prenotato" senza esami in programma (REV-004).
     let statoOk = true;
@@ -4089,16 +4098,13 @@ export default function App() {
       const restanti = exams.filter(e=>e.id!==exam.id && e.sid===exam.sid);
       const nuovoStato = statoDopoCancellazione(restanti, allievo.stato);
       if(nuovoStato!==allievo.stato){
-        const {data: st, error: stErr} = await supabase.from("students")
-          .update({stato: nuovoStato}).eq("id", allievo.id).select().single();
-        if(stErr || !st) statoOk = false;
-        else setStudents(p=>p.map(s=>s.id===st.id?{...s,stato:st.stato}:s));
+        statoOk = await aggiornaStatoAllievo(allievo.id, nuovoStato);
       }
     }
     setEditExam(null);
     setActive("exams");
     if(statoOk) showToast("Esame eliminato", T.orange);
-    else showToast("Esame eliminato, ma lo stato dell'allievo non è aggiornato — riprova dalla scheda", T.orange);
+    else showToast("Esame eliminato, ma "+MSG_STATO, T.red);
   };
 
   const handleDeleteGuide = async (guide) => {
@@ -4292,6 +4298,11 @@ export default function App() {
                     background:"none",color:T.sec,
                     fontSize:14,fontWeight:700,cursor:"pointer",
                   }}>Segna come Interrotto — ha abbandonato</button>
+                  <button onClick={()=>{ setPendingBocciato(null); showToast("Stato dell'allievo non cambiato", T.orange); }} style={{
+                    padding:12,borderRadius:14,border:"none",
+                    background:"none",color:T.sec,
+                    fontSize:13,fontWeight:600,cursor:"pointer",
+                  }}>Decidi dopo — lascia lo stato com'è</button>
                 </div>
               </div>
             </div>
