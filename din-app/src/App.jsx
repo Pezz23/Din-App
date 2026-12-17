@@ -3763,7 +3763,7 @@ const MSG_INVIO = "Non siamo riusciti a inviare. Il testo è ancora qui: riprova
 // Senza chiave non si manda niente; se Web3Forms rifiuta, l'errore va solo in console.
 const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || "";
 const avvisaEmail = async (oggetto, campi) => {
-  if(!WEB3FORMS_KEY) return;
+  if(!WEB3FORMS_KEY){ console.warn("Web3Forms: VITE_WEB3FORMS_KEY assente, nessuna email (salvato solo nella tabella)"); return; }
   try {
     const r = await fetch("https://api.web3forms.com/submit", {
       method:"POST",
