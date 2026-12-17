@@ -151,11 +151,13 @@ const mostraQuestionario = (stato, oggiISO) => !!(stato && stato.prossimo && ogg
 const BLOCCO = 1000;
 const fetchAll = async (tabella, ordine) => {
   const righe = [];
-  for(let da = 0; ; da += BLOCCO){
+  // Si avanza di quante righe sono arrivate davvero: se il server ne dà meno di 1000, nessuna riga si salta.
+  for(let da = 0; ; ){
     const {data, error} = await supabase.from(tabella).select("*").order(ordine).order("id").range(da, da + BLOCCO - 1);
     if(error) return {data: null, error};
     if(!data || data.length === 0) return {data: righe, error: null};
     righe.push(...data);
+    da += data.length;
   }
 };
 
