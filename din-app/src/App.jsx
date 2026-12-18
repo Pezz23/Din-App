@@ -4172,6 +4172,12 @@ export default function App() {
   const [showResetPassword, setShowResetPassword] = useState(false);
   const [pendingBocciato,   setPendingBocciato]  = useState(null); // studentId in attesa di scelta stato
   const [requestsRefreshKey, setRequestsRefreshKey] = useState(0);
+  // Chiude moduli e schede aperti: al cambio di utente non restano dati dell'utente di prima (revisore 1.03.05-b, n.2).
+  const chiudiSchermate = () => {
+    setEditStudent(null); setEditExam(null); setEditGuide(null); setGuidePreset(null);
+    setStudentOpen(false); setExamOpen(false); setGuideOpen(false);
+    setDetailId(null); setPendingBocciato(null);
+  };
 
   const [inviteEmail] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -4200,6 +4206,7 @@ export default function App() {
         setErroreCaricamento(false); setErroreIstruttore(false);
         setInstructor(null);
         setStudents([]); setExams([]); setGuides([]); setDatiCaricati(false); datiCaricatiRef.current = false; istruttoreCaricatoRef.current = false;
+        chiudiSchermate();
       }
     });
     return ()=>subscription.unsubscribe();
@@ -4233,7 +4240,7 @@ export default function App() {
   useEffect(()=>{
     if(!uidSessione) return;
     // Utente nuovo (anche senza SIGNED_OUT, es. un altro tab): niente dati dell'utente di prima (revisore 1.03.05, n.2).
-    setInstructor(null); setStudents([]); setExams([]); setGuides([]);
+    setInstructor(null); setStudents([]); setExams([]); setGuides([]); chiudiSchermate();
     setDatiCaricati(false); datiCaricatiRef.current = false; istruttoreCaricatoRef.current = false;
     setErroreCaricamento(false); setErroreIstruttore(false);
     loadInstructor();
