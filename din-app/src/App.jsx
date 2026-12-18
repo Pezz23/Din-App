@@ -4131,6 +4131,8 @@ export default function App() {
   const [offline, setOffline] = useState(()=>typeof navigator!=="undefined" && navigator.onLine===false);
   const richiestaDati = useRef(0);
   const [toast,       setToast]      = useState(null);
+  const timerToast = useRef(null);
+  useEffect(()=>()=>clearTimeout(timerToast.current), []);
   const [drawer,      setDrawer]     = useState(false);
   const [showInstall,       setShowInstall]      = useState(()=>!localStorage.getItem("din_onboarding_done"));
   const [showResetPassword, setShowResetPassword] = useState(false);
@@ -4331,9 +4333,11 @@ export default function App() {
     await supabase.auth.signOut();
   };
 
+  // Un timer solo: un toast nuovo cancella quello del toast prima (REV-015).
   const showToast = (msg,color=T.green) => {
     setToast({msg,color});
-    setTimeout(()=>setToast(null),2800);
+    clearTimeout(timerToast.current);
+    timerToast.current = setTimeout(()=>setToast(null),2800);
   };
 
   // Stato dell'allievo: scrittura con lettura di ritorno e un secondo tentativo (giro 1.03).
@@ -4658,7 +4662,7 @@ export default function App() {
         <div className="auth-scroll" style={{background:T.bg}}>
           <ResetPassword
             onDone={()=>setShowResetPassword(false)}
-            showToast={(msg)=>setToast({msg,color:T.green})}
+            showToast={(msg)=>showToast(msg)}
           />
           {toast&&<Toast msg={toast.msg} color={toast.color}/>}
         </div>
