@@ -2321,11 +2321,13 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
   const [patente,    setPatente]   = useState(instructor?.data_scadenza_patente||"");
   const [editMode,   setEditMode]  = useState(false);
   const [savingAna,  setSavingAna] = useState(false);
-  const [saveAnaErr, setSaveAnaErr]= useState(false);
+  // "" = nessun errore · "campi" = nome o cognome vuoti · "rete" = salvataggio non riuscito (REV-014)
+  const [saveAnaErr, setSaveAnaErr]= useState("");
 
   const saveAnagrafiche = async () => {
-    if(!nome||!cognome){ setSaveAnaErr(true); return; }
-    setSavingAna(true); setSaveAnaErr(false);
+    if(!nome||!cognome){ setSaveAnaErr("campi"); return; }
+    if(!instructor){ setSaveAnaErr("rete"); return; }
+    setSavingAna(true); setSaveAnaErr("");
     const {data, error} = await supabase.from("instructors")
       .update({
         nome, cognome, citta, dal: dal||null,
@@ -2334,7 +2336,7 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
       })
       .eq("id", instructor.id).select().single();
     setSavingAna(false);
-    if(error || !data){ setSaveAnaErr(true); return; }
+    if(error || !data){ setSaveAnaErr("rete"); return; }
     if(onUpdateInstructor) onUpdateInstructor(data);
     setEditMode(false);
   };
@@ -2354,6 +2356,7 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
   const [saveErr,    setSaveErr]   = useState(false);
 
   const saveEconomia = async () => {
+    if(!instructor){ setSaveErr(true); return; }
     setSaving(true);
     setSaveErr(false);
     const {data, error} = await supabase.from("instructors")
@@ -2463,9 +2466,9 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
               <input type="date" value={patente} onChange={e=>setPatente(e.target.value)} style={dateStyle}
                 onFocus={e=>e.target.style.borderColor=T.blue} onBlur={e=>e.target.style.borderColor=T.border}/>
             </Field>
-            {saveAnaErr&&<div style={{marginBottom:8,fontSize:12,color:T.red,fontWeight:600,textAlign:"center"}}>Compila nome e cognome — riprova</div>}
+            {saveAnaErr&&<div style={{marginBottom:8,fontSize:12,color:T.red,fontWeight:600,textAlign:"center"}}>{saveAnaErr==="campi" ? "Compila nome e cognome" : "Salvataggio non riuscito. Controlla la connessione e riprova."}</div>}
             <div style={{display:"flex",gap:8,marginTop:4}}>
-              <button onClick={()=>{setEditMode(false);setSaveAnaErr(false);}} style={{
+              <button onClick={()=>{setEditMode(false);setSaveAnaErr("");}} style={{
                 flex:1,padding:14,borderRadius:12,border:`1px solid ${T.border}`,
                 background:"none",color:T.sec,fontSize:14,fontWeight:700,cursor:"pointer",
               }}>Annulla</button>
