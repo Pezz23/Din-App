@@ -1709,7 +1709,7 @@ const NewExam = ({students,guides,exams,onSave,onBack}) => {
   const isExamFuture = eData.data > todayISO;
 
   // validazione minima prima di chiedere conferma
-  const motivoOk = eData.esito !== "Bocciato" || (!!eData.motivo && (eData.motivo !== "Altro" || !!eData.dettaglio));
+  const motivoOk = eData.esito !== "Bocciato" || (!!eData.motivo && (eData.motivo !== "Altro" || !!eData.dettaglio.trim())); // .trim() come in EditExam (QA-007)
   const canSave = !!selId && !!eData.esito && !foglioScaduto && !existingExam && motivoOk;
   const isProgramma = eData.esito === "In programma";
   const tryToSave = () => {
@@ -1883,7 +1883,7 @@ const NewExam = ({students,guides,exams,onSave,onBack}) => {
                   Seleziona il motivo della bocciatura per procedere.
                 </div>
               )}
-              {eData.motivo==="Altro" && !eData.dettaglio && (
+              {eData.motivo==="Altro" && !eData.dettaglio.trim() && (
                 <div style={{marginTop:4,padding:"8px 12px",borderRadius:10,background:`${T.red}15`,border:`1px solid ${T.red}40`,fontSize:12,color:T.red,fontWeight:600}}>
                   Inserisci una descrizione per il motivo "Altro".
                 </div>
