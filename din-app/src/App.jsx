@@ -687,7 +687,7 @@ const StudentsList = ({students, setStudents, onNewStudent, onOpenStudent}) => {
       filter==="PROMOSSI" ? s.stato==="Promosso" :
       filter==="BOCCIATI" ? s.stato==="Bocciato" : true;
     return matchQ && matchF;
-  }).sort((a,b)=>a.cognome.localeCompare(b.cognome,"it"));
+  }).sort((a,b)=>(a.cognome||"").localeCompare(b.cognome||"","it")); // cognome vuoto dall'app autoscuole: niente errore
 
   return (
     <div style={{padding:"0 0 100px",animation:"fadeUp .35s ease"}}>
