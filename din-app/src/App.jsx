@@ -3726,7 +3726,7 @@ const UserGuide = ({onBack}) => {
 
         <Section icon="📋" title="Esami">
           Crea un esame quando prenoti la data. Dopo l'esame, apri la scheda dall'elenco Esami e inserisci l'esito.<br/>
-          Lo stato dell'allievo (Promosso / Bocciato) si aggiorna in automatico.
+          Lo stato dell'allievo si aggiorna in automatico: con «Promosso» diventa Promosso; con «Bocciato» scegli tu se torna «In corso» o diventa «Interrotto».
         </Section>
 
         <Section icon="📅" title="Calendario">
@@ -3746,7 +3746,7 @@ const UserGuide = ({onBack}) => {
         </Section>
 
         <Section icon="📤" title="Esporta Dati">
-          Scarica tutti i tuoi dati in formato Excel: un foglio per allievi, uno per guide, uno per esami.
+          Scarica esami e guide in formato Excel, per il periodo che scegli: un foglio per gli esami, uno per le guide e uno di riepilogo.
         </Section>
 
       </div>
