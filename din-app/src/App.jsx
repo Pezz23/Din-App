@@ -155,7 +155,11 @@ const fetchAll = async (tabella, ordine) => {
   for(let da = 0; ; ){
     const {data, error} = await supabase.from(tabella).select("*").order(ordine).order("id").range(da, da + BLOCCO - 1);
     if(error) return {data: null, error};
-    if(!data || data.length === 0) return {data: righe, error: null};
+    if(!data || data.length === 0){
+      // Un inserimento tra due blocchi sposta le posizioni: una riga può arrivare due volte (revisore 1.03.04, n.10).
+      const viste = new Set();
+      return {data: righe.filter(r => !viste.has(r.id) && viste.add(r.id)), error: null};
+    }
     righe.push(...data);
     da += data.length;
   }
