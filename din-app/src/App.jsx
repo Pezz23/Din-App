@@ -4338,10 +4338,12 @@ export default function App() {
     try { return await fn(...arg); }
     finally {
       scrittureInCorso.current--; giroScritture.current++;
-      if(scrittureInCorso.current===0 && rileggere.current){ rileggere.current = false; loadData(); }
+      if(scrittureInCorso.current===0 && rileggere.current){ rileggere.current = false; loadData({dopoScrittura:true}); }
     }
   };
-  const loadData = async () => {
+  // dopoScrittura: rilettura dopo un salvataggio già confermato; se fallisce non si mostra un toast rosso
+  // sopra quello verde, che farebbe ripetere il salvataggio (revisore 1.03.05, n.3).
+  const loadData = async ({dopoScrittura=false} = {}) => {
     const n = ++richiestaDati.current;
     const giro = giroScritture.current;
     const [s, e, g] = await Promise.all([
@@ -4353,13 +4355,13 @@ export default function App() {
     if(giro !== giroScritture.current || scrittureInCorso.current > 0){
       // Una scrittura si è sovrapposta (R6): questa lettura si scarta e si rifà a scritture finite.
       if(scrittureInCorso.current > 0) rileggere.current = true;
-      else loadData();
+      else loadData({dopoScrittura});
       return;
     }
     if(s.error || e.error || g.error){
       console.error("loadData:", s.error || e.error || g.error);
       // Dati buoni già in memoria (es. ricarica su «online» con la rete instabile): restano visibili (revisore 1.03.04, n.9).
-      if(datiCaricatiRef.current){ showToast("Aggiornamento non riuscito: controlla la connessione.", T.red); return; }
+      if(datiCaricatiRef.current){ if(!dopoScrittura) showToast("Aggiornamento non riuscito: controlla la connessione.", T.red); return; }
       setErroreCaricamento(true);
       return;
     }
