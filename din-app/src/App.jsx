@@ -2338,11 +2338,12 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
   const [editMode,   setEditMode]  = useState(false);
   const [savingAna,  setSavingAna] = useState(false);
   // "" = nessun errore · "campi" = nome o cognome vuoti · "rete" = salvataggio non riuscito (REV-014)
+  // "profilo" = profilo non caricato: riprovare non serve (revisore 1.03.05, n.4)
   const [saveAnaErr, setSaveAnaErr]= useState("");
 
   const saveAnagrafiche = async () => {
     if(!nome||!cognome){ setSaveAnaErr("campi"); return; }
-    if(!instructor){ setSaveAnaErr("rete"); return; }
+    if(!instructor){ setSaveAnaErr("profilo"); return; }
     setSavingAna(true); setSaveAnaErr("");
     const {data, error} = await supabase.from("instructors")
       .update({
@@ -2482,7 +2483,7 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
               <input type="date" value={patente} onChange={e=>setPatente(e.target.value)} style={dateStyle}
                 onFocus={e=>e.target.style.borderColor=T.blue} onBlur={e=>e.target.style.borderColor=T.border}/>
             </Field>
-            {saveAnaErr&&<div style={{marginBottom:8,fontSize:12,color:T.red,fontWeight:600,textAlign:"center"}}>{saveAnaErr==="campi" ? "Compila nome e cognome" : "Salvataggio non riuscito. Controlla la connessione e riprova."}</div>}
+            {saveAnaErr&&<div style={{marginBottom:8,fontSize:12,color:T.red,fontWeight:600,textAlign:"center"}}>{saveAnaErr==="campi" ? "Compila nome e cognome" : saveAnaErr==="profilo" ? "Profilo non caricato: chiudi e riapri l'app. Se resta così, scrivi a info@dinitalia.it." : "Salvataggio non riuscito. Controlla la connessione e riprova."}</div>}
             <div style={{display:"flex",gap:8,marginTop:4}}>
               <button onClick={()=>{setEditMode(false);setSaveAnaErr("");}} style={{
                 flex:1,padding:14,borderRadius:12,border:`1px solid ${T.border}`,
