@@ -3247,21 +3247,21 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
 
   const isCustom = period === -1;
 
-  // filtra per periodo
-  const now = new Date();
-  const limit = (!isCustom && period>0) ? new Date(now.getTime() - period*24*60*60*1000) : null;
-  const inPeriod = (d) => {
-    if(!d) return false;
-    if(isCustom){
-      if(dateFrom && d < dateFrom) return false;
-      if(dateTo   && d > dateTo)   return false;
+  // filtra per periodo. «Ultimi N giorni» = da oggi-N a oggi, il futuro escluso (REV-020).
+  const nelPeriodo = righe => {
+    if(!isCustom && period>0) return filtroUltimiGiorni(righe, period, todayISO);
+    return righe.filter(r => {
+      const d = r.data;
+      if(!d) return false;
+      if(isCustom){
+        if(dateFrom && d < dateFrom) return false;
+        if(dateTo   && d > dateTo)   return false;
+      }
       return true;
-    }
-    if(!limit) return true;
-    return new Date(d) >= limit;
+    });
   };
-  const examsFiltered  = exams.filter(e=>inPeriod(e.data) && !(excludeProgramma && e.esito==="In programma")).sort((a,b)=>(a.data||"").localeCompare(b.data||""));
-  const guidesFiltered = (guides||[]).filter(g=>inPeriod(g.data) && !(excludeProgramma && g.status==="in_programma")).sort((a,b)=>(a.data||"").localeCompare(b.data||""));
+  const examsFiltered  = nelPeriodo(exams).filter(e=>!(excludeProgramma && e.esito==="In programma")).sort((a,b)=>(a.data||"").localeCompare(b.data||""));
+  const guidesFiltered = nelPeriodo(guides||[]).filter(g=>!(excludeProgramma && g.status==="in_programma")).sort((a,b)=>(a.data||"").localeCompare(b.data||""));
 
   const prom  = examsFiltered.filter(e=>e.esito==="Promosso").length;
   const bocc  = examsFiltered.filter(e=>e.esito==="Bocciato").length;
@@ -3293,6 +3293,7 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
         "Ora":              g.ora || "",
         "Allievo":          `${st.nome} ${st.cognome}`.trim(),
         "N° Guida":         g.num || "",
+        "Stato":            (g.status||"completata")==="in_programma" ? "In programma" : "Completata",
         "Luogo":            g.luogo || "",
         "Manovre svolte":   done,
         "Nota":             g.nota || "",
@@ -3338,10 +3339,10 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
     if(type==="guide" || type==="entrambi"){
       const rows = buildGuideRows();
       const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{
-        "Data":"","Ora":"","Allievo":"","N° Guida":"","Luogo":"","Manovre svolte":"","Nota":""
+        "Data":"","Ora":"","Allievo":"","N° Guida":"","Stato":"","Luogo":"","Manovre svolte":"","Nota":""
       }]);
       ws["!cols"] = computeColWidths(rows.length ? rows : [{
-        "Data":"2026-01-01","Ora":"09:00","Allievo":"Nome Cognome","N° Guida":1,"Luogo":"Milano","Manovre svolte":"Parcheggio, Rotonde","Nota":""
+        "Data":"2026-01-01","Ora":"09:00","Allievo":"Nome Cognome","N° Guida":1,"Stato":"In programma","Luogo":"Milano","Manovre svolte":"Parcheggio, Rotonde","Nota":""
       }]);
       XLSX.utils.book_append_sheet(wb, ws, "Guide");
     }
