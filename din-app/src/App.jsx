@@ -753,7 +753,7 @@ const NewStudent = ({onSave, onBack, editStudent, onDelete}) => {
 
   const save = () => {
     if(!form.nome||!form.cognome||!form.dob) return;
-    onSave(isEdit ? {...form} : {...form, id:Date.now()});
+    onSave({...form});
   };
 
   return (
@@ -4402,8 +4402,10 @@ export default function App() {
   const _handleSaveStudent = async (student) => {
     if(saving.current) return;
     saving.current = true;
+    // Niente id dal telefono: lo dà il database (students.id ha nextval, query di Mattia del 18/12/2026; REV-016).
+    const {id: _idTelefono, ...campi} = student;
     const {data, error} = await supabase.from("students")
-      .insert({...student, instructor_id: session.user.id, foglio_rosa_scadenza: student.foglio_rosa_scadenza || null})
+      .insert({...campi, instructor_id: session.user.id, foglio_rosa_scadenza: campi.foglio_rosa_scadenza || null})
       .select().single();
     saving.current = false;
     if(error || !data){
