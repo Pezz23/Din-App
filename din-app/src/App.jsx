@@ -1106,7 +1106,7 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
   }, []);
 
   const found = sSearch && !selId ? students.filter(s=>(s.cognome+" "+s.nome).toLowerCase().includes(sSearch.toLowerCase())).slice(0,4) : [];
-  const guideNum = isEdit ? editGuide.num : (selId ? guides.filter(g=>g.sid===selId).length + 1 : 1);
+  const guideNum = isEdit ? editGuide.num : (selId ? prossimoNumeroGuida(guides.filter(g=>g.sid===selId)) : 1);
   const toggle = voce => setChecks(c=>({...c,[voce]:!c[voce]}));
 
   const isGuidaFutura = () => {
@@ -1152,7 +1152,8 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
       <div style={{padding:"16px 16px 120px"}}>
         {/* Allievo */}
         <SectionCard icon={Ico.user} title="Allievo">
-          {!presetStudentId && (
+          {/* In modifica l'allievo non si cambia: il numero della guida è il suo (REV-010). */}
+          {!presetStudentId && !isEdit && (
             <Field label="Seleziona allievo *">
               <div style={{position:"relative"}}>
                 <input value={sSearch} onChange={e=>{setSS(e.target.value);setSel(null);setDrop(true);setAllievoErr(false)}}
