@@ -1494,6 +1494,10 @@ const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
     </button>
   );
 
+  // «Altro» vuole la descrizione, come nel nuovo esame (REV-013).
+  const motivoOk = esito!=="Bocciato" || (!!motivo && (motivo!=="Altro" || !!dettaglio.trim()));
+  const puoSalvare = !!esito && motivoOk;
+
   const doSave = () => {
     onSave({...exam, esito, motivo, dettaglio, note});
   };
@@ -1536,7 +1540,7 @@ const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
           <SectionCard icon={Ico.clip} title="Motivo bocciatura">
             <TSelect value={motivo} onChange={e=>setMotivo(e.target.value)} options={["",...MOTIVI]}/>
             <div style={{marginTop:10}}>
-              <TInput value={dettaglio} onChange={e=>setDettaglio(e.target.value)} placeholder="Dettaglio (facoltativo)"/>
+              <TInput value={dettaglio} onChange={e=>setDettaglio(e.target.value)} placeholder={motivo==="Altro" ? "Descrizione (obbligatoria)" : "Dettaglio (facoltativo)"}/>
             </div>
           </SectionCard>
         )}
@@ -1550,13 +1554,18 @@ const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
             Seleziona il motivo della bocciatura per procedere.
           </div>
         )}
+        {!isFuture && esito==="Bocciato" && motivo==="Altro" && !dettaglio.trim() && (
+          <div style={{marginBottom:10,padding:"10px 14px",borderRadius:10,background:`${T.red}15`,border:`1px solid ${T.red}40`,fontSize:12,color:T.red,fontWeight:600}}>
+            Inserisci una descrizione per il motivo "Altro".
+          </div>
+        )}
         {!isFuture && (
-          <button onClick={()=>{const ok=esito&&(esito!=="Bocciato"||motivo);if(ok)setConfirm(true);}} disabled={!esito||(esito==="Bocciato"&&!motivo)} style={{
+          <button onClick={()=>{if(puoSalvare)setConfirm(true);}} disabled={!puoSalvare} style={{
             width:"100%",padding:16,borderRadius:14,border:"none",
-            background:(esito&&(esito!=="Bocciato"||motivo))?T.blue:T.card2,
-            color:(esito&&(esito!=="Bocciato"||motivo))?"#fff":T.sec,
-            fontSize:15,fontWeight:800,cursor:(esito&&(esito!=="Bocciato"||motivo))?"pointer":"not-allowed",
-            boxShadow:(esito&&(esito!=="Bocciato"||motivo))?`0 8px 24px rgba(29,110,245,.35)`:"none",
+            background:puoSalvare?T.blue:T.card2,
+            color:puoSalvare?"#fff":T.sec,
+            fontSize:15,fontWeight:800,cursor:puoSalvare?"pointer":"not-allowed",
+            boxShadow:puoSalvare?`0 8px 24px rgba(29,110,245,.35)`:"none",
             letterSpacing:"0.04em",
           }}>SALVA ESITO</button>
         )}
