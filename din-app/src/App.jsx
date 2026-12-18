@@ -3750,7 +3750,7 @@ const UserGuide = ({onBack}) => {
 
         <Section icon="📋" title="Esami">
           Crea un esame quando prenoti la data. Dopo l'esame, apri la scheda dall'elenco Esami e inserisci l'esito.<br/>
-          Lo stato dell'allievo si aggiorna in automatico: con «Promosso» diventa Promosso; con «Bocciato» scegli tu se torna «In corso» o diventa «Interrotto».
+          Lo stato dell'allievo si aggiorna in automatico: con «In programma» diventa Prenotato, con «Promosso» diventa Promosso, con «Interrotto» torna In corso. Con «Bocciato» scegli tu: «In corso», «Interrotto» oppure «Decidi dopo».
         </Section>
 
         <Section icon="📅" title="Calendario">
