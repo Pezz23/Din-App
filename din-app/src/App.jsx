@@ -4451,8 +4451,8 @@ export default function App() {
       setPendingBocciato(studentId);
     }
     saving.current = false;
-    setExamOpen(false);
-    setActive("exams");
+    setExamOpen(false); setExamPreset(null);
+    if(!detailId) setActive("exams"); // dalla scheda allievo si torna alla scheda, come per le guide (revisore 1.03.05-c, n.1)
     if(statoOk) showToast("Esame salvato ✓");
     else showToast("Esame salvato, ma "+MSG_STATO, T.red);
   };
@@ -4677,7 +4677,7 @@ export default function App() {
     if(editStudent) return <NewStudent editStudent={editStudent} onSave={handleUpdateStudent} onBack={()=>setEditStudent(null)} onDelete={handleDeleteStudent}/>;
     if(editExam)    return <EditExam exam={editExam} students={students} onSave={handleUpdateExam} onBack={()=>setEditExam(null)} onDelete={handleDeleteExam}/>;
     if(guideOpen)   return <NewGuide students={students} guides={guides} onSave={handleSaveGuide} onBack={closeGuide} presetStudentId={guidePreset} editGuide={editGuide} onDelete={handleDeleteGuide}/>;
-    if(examOpen)    return <NewExam students={students} guides={guides} exams={exams} onSave={handleSaveExam} onBack={()=>setExamOpen(false)} presetStudentId={examPreset}/>;
+    if(examOpen)    return <NewExam students={students} guides={guides} exams={exams} onSave={handleSaveExam} onBack={()=>{ setExamOpen(false); setExamPreset(null); }} presetStudentId={examPreset}/>;
     if(studentOpen) return <NewStudent onSave={handleSaveStudent} onBack={()=>setStudentOpen(false)}/>;
     if(detailId){
       const st = students.find(s=>s.id===detailId);
