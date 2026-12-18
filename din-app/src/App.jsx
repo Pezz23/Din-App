@@ -4136,6 +4136,7 @@ export default function App() {
   const richiestaIstruttore = useRef(0);
   const erroreVisibile = erroreCaricamento || erroreIstruttore;
   const [datiCaricati, setDatiCaricati] = useState(false); // primo loadData riuscito
+  const datiCaricatiRef = useRef(false); // lo stesso, letto dentro loadData
   const [offline, setOffline] = useState(()=>typeof navigator!=="undefined" && navigator.onLine===false);
   const richiestaDati = useRef(0);
   const [toast,       setToast]      = useState(null);
@@ -4173,7 +4174,7 @@ export default function App() {
         richiestaDati.current++; richiestaIstruttore.current++; rileggere.current = false; // una lettura dell'utente di prima si scarta
         setErroreCaricamento(false); setErroreIstruttore(false);
         setInstructor(null);
-        setStudents([]); setExams([]); setGuides([]); setDatiCaricati(false);
+        setStudents([]); setExams([]); setGuides([]); setDatiCaricati(false); datiCaricatiRef.current = false;
       }
     });
     return ()=>subscription.unsubscribe();
@@ -4328,11 +4329,13 @@ export default function App() {
     }
     if(s.error || e.error || g.error){
       console.error("loadData:", s.error || e.error || g.error);
+      // Dati buoni già in memoria (es. ricarica su «online» con la rete instabile): restano visibili (revisore 1.03.04, n.9).
+      if(datiCaricatiRef.current){ showToast("Aggiornamento non riuscito: controlla la connessione.", T.red); return; }
       setErroreCaricamento(true);
       return;
     }
     setErroreCaricamento(false);
-    setDatiCaricati(true);
+    setDatiCaricati(true); datiCaricatiRef.current = true;
     if(s.data) setStudents(s.data.map(r=>({...r, id: r.id})));
     if(e.data) setExams(e.data.map(r=>({...r, id: r.id, sid: r.student_id})));
     if(g.data) setGuides(g.data.map(r=>({...r, id: r.id, sid: r.student_id})));
