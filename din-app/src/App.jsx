@@ -502,7 +502,7 @@ const ConnectionRequests = ({instructorId, onLinked, refreshKey}) => {
 };
 
 /* ─── DASHBOARD ──────────────────────────────────────────────────────────────── */
-const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpenStudent,onEditGuide,requestsRefreshKey}) => {
+const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,onNewStudent,instructor,onOpenStudent,onEditGuide,requestsRefreshKey}) => {
   const total    = students.length;
   const conclusi = exams.filter(e=>e.esito==="Promosso"||e.esito==="Bocciato");
   const prom     = exams.filter(e=>e.esito==="Promosso").length;
@@ -537,6 +537,18 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,instructor,onOpen
         <div style={{fontSize:20,fontWeight:800,color:T.pri}}>Ciao {instructor?.nome||""}!</div>
         <div style={{fontSize:13,color:T.sec,marginTop:3}}>Ecco il riepilogo della tua attività.</div>
       </div>
+
+      {/* Primo avvio: nessun allievo (criterio 2, P2-P3) */}
+      {total===0 && onNewStudent && (
+        <div style={{margin:"0 16px 16px",background:T.card,borderRadius:16,border:`1px solid ${T.blue}60`,padding:"18px"}}>
+          <div style={{fontSize:14,color:T.pri,fontWeight:700,lineHeight:1.5,marginBottom:12}}>
+            Non hai ancora allievi. Aggiungi il primo: poi potrai registrare le sue guide e i suoi esami.
+          </div>
+          <button onClick={onNewStudent} style={{width:"100%",padding:15,borderRadius:14,background:T.blue,border:"none",color:"#fff",fontSize:14,fontWeight:800,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10,letterSpacing:"0.04em"}}>
+            <span style={{display:"flex"}}>{Ico.plus}</span> Aggiungi il tuo primo allievo
+          </button>
+        </div>
+      )}
 
       {/* 6 stats esami */}
       <div style={{display:"flex",gap:10,margin:"0 16px 10px"}}>
@@ -4635,7 +4647,7 @@ export default function App() {
       if(st) return <StudentDetail student={st} guides={guides} exams={exams} onBack={()=>setDetailId(null)} onNewGuide={openNewGuide} onEdit={setEditStudent} onSetInterrotto={()=>handleSetStato(st.id,"Interrotto")}/>;
     }
     switch(active){
-      case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId} onEditGuide={openEditGuide} requestsRefreshKey={requestsRefreshKey}/>;
+      case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} onNewStudent={()=>setStudentOpen(true)} instructor={instructor} onOpenStudent={setDetailId} onEditGuide={openEditGuide} requestsRefreshKey={requestsRefreshKey}/>;
       case "students":  return <StudentsList students={students} setStudents={setStudents} onNewStudent={()=>setStudentOpen(true)} onOpenStudent={setDetailId}/>;
       case "exams":     return <ExamsList students={students} exams={exams} onNewExam={()=>setExamOpen(true)} onEditExam={setEditExam}/>;
       case "guides":    return <GuidesList students={students} guides={guides} onNewGuide={openNewGuide} onEditGuide={openEditGuide}/>;
@@ -4649,7 +4661,7 @@ export default function App() {
       case "install":   return <OnboardingInstall onBack={()=>setActive("more")}/>;
       case "guide":     return <UserGuide onBack={()=>setActive("more")}/>;
       case "contact":   return <Contattaci email={session?.user?.email} onBack={()=>setActive("dashboard")} showToast={showToast}/>;
-      default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} instructor={instructor} onOpenStudent={setDetailId} onEditGuide={openEditGuide} requestsRefreshKey={requestsRefreshKey}/>;
+      default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} onNewStudent={()=>setStudentOpen(true)} instructor={instructor} onOpenStudent={setDetailId} onEditGuide={openEditGuide} requestsRefreshKey={requestsRefreshKey}/>;
     }
   };
 
