@@ -4067,6 +4067,12 @@ const ErroreCaricamento = ({onRiprova}) => (
   </div>
 );
 const SCHERMATE_SENZA_DATI = ["more","contact","guide","install","legal"];
+// Finché il primo caricamento non è finito, le liste non dicono «Nessun … registrato» (QA-004).
+const Caricamento = () => (
+  <div role="status" style={{margin:"24px 16px",padding:"24px 20px",textAlign:"center",color:T.sec,fontSize:14,fontWeight:700}}>
+    Caricamento…
+  </div>
+);
 
 /* ─── AVVISO (banner informativo) ────────────────────────────────────────────── */
 // Per un nuovo avviso: cambiare `id` (così ricompare anche a chi ha scelto "Non mostrare più").
@@ -4129,6 +4135,7 @@ export default function App() {
   const [erroreIstruttore,  setErroreIstruttore]  = useState(false); // profilo dell'istruttore
   const richiestaIstruttore = useRef(0);
   const erroreVisibile = erroreCaricamento || erroreIstruttore;
+  const [datiCaricati, setDatiCaricati] = useState(false); // primo loadData riuscito
   const [offline, setOffline] = useState(()=>typeof navigator!=="undefined" && navigator.onLine===false);
   const richiestaDati = useRef(0);
   const [toast,       setToast]      = useState(null);
@@ -4166,7 +4173,7 @@ export default function App() {
         richiestaDati.current++; richiestaIstruttore.current++; rileggere.current = false; // una lettura dell'utente di prima si scarta
         setErroreCaricamento(false); setErroreIstruttore(false);
         setInstructor(null);
-        setStudents([]); setExams([]); setGuides([]);
+        setStudents([]); setExams([]); setGuides([]); setDatiCaricati(false);
       }
     });
     return ()=>subscription.unsubscribe();
@@ -4325,6 +4332,7 @@ export default function App() {
       return;
     }
     setErroreCaricamento(false);
+    setDatiCaricati(true);
     if(s.data) setStudents(s.data.map(r=>({...r, id: r.id})));
     if(e.data) setExams(e.data.map(r=>({...r, id: r.id, sid: r.student_id})));
     if(g.data) setGuides(g.data.map(r=>({...r, id: r.id, sid: r.student_id})));
@@ -4695,7 +4703,9 @@ export default function App() {
             )}
             {erroreVisibile && !SCHERMATE_SENZA_DATI.includes(active) && !editStudent && !editExam && !guideOpen && !examOpen && !studentOpen
               ? <ErroreCaricamento onRiprova={()=>{ setErroreCaricamento(false); setErroreIstruttore(false); loadInstructor(); loadData(); }}/>
-              : renderScreen()}
+              : !datiCaricati && !SCHERMATE_SENZA_DATI.includes(active) && !editStudent && !editExam && !guideOpen && !examOpen && !studentOpen
+                ? <Caricamento/>
+                : renderScreen()}
           </div>
           <BottomNav active={navActive} onNav={handleNav}/>
           {toast&&<Toast msg={toast.msg} color={toast.color}/>}
