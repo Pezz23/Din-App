@@ -2181,7 +2181,8 @@ const More = ({setActive}) => (
 
 /* ─── CERTIFICATIONS ─────────────────────────────────────────────────────────── */
 const Certifications = ({guides, instructor, onBack}) => {
-  const totalGuide = guides.length;
+  // Solo le guide completate, come nel Profilo (REV-011).
+  const totalGuide = guides.filter(g=>(g.status||"completata")==="completata").length;
   const anni = yearsSince(instructor?.dal);
 
   // determina lo stato di ogni soglia
