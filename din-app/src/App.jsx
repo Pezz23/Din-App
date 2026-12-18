@@ -1942,14 +1942,13 @@ const Statistics = ({students,exams,guides}) => {
   const matchYear = (e,yr) => yr==="Tutti" || (e.data && String(e.data).slice(0,4)===yr);
 
   const filtered = exams.filter(e => matchYear(e,year));
-  const conclusi = filtered.filter(e=>e.esito==="Promosso"||e.esito==="Bocciato");
   const total  = filtered.filter(e=>e.esito!=="In programma").length;
   const prom   = filtered.filter(e=>e.esito==="Promosso").length;
   const bocc   = filtered.filter(e=>e.esito==="Bocciato").length;
   const inter  = filtered.filter(e=>e.esito==="Interrotto").length;
-  const pctP   = conclusi.length>0?Math.round(prom/conclusi.length*100):0;
-  const pctB   = conclusi.length>0?Math.round(bocc/conclusi.length*100):0;
-  const pctI   = total>0?Math.round(inter/total*100):0;
+  // Una base sola per le tre percentuali: gli esami conclusi (REV-012).
+  const {base: baseEsiti, promossi: pctP, bocciati: pctB, interrotti: pctI} = percentualiEsiti(filtered);
+  const sommaArrotondata = baseEsiti>0 && pctP+pctB+pctI!==100;
 
   // ─── Confronto anno su anno (% successo = promossi su promossi+bocciati) ───
   const successRate = (yr) => {
@@ -2088,6 +2087,11 @@ const Statistics = ({students,exams,guides}) => {
         <SCard label="Bocciati"     val={bocc} sub={`${pctB}%`} accent={T.red}/>
         <SCard label="Interrotti"   val={inter} sub={`${pctI}%`} accent={T.orange}/>
       </div>
+      {baseEsiti>0 && (
+        <div style={{margin:"-12px 16px 20px",fontSize:11,color:T.sec}}>
+          Percentuali sugli esami conclusi{sommaArrotondata ? " (somma arrotondata)" : ""}.
+        </div>
+      )}
 
       {/* Chart */}
       <div style={{margin:"0 16px",background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"16px"}}>
