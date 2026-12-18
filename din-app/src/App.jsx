@@ -1096,7 +1096,7 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
           const j = await r.json();
           const a = j.address || {};
           const city = a.city || a.town || a.village || a.municipality || a.county || "";
-          if(city){ setLuogo(city); setGps("ok"); }
+          if(city){ setLuogo(l => l || city); setGps("ok"); }
           else { setGps("error"); }
         }catch{ setGps("error"); }
       },
@@ -1631,7 +1631,7 @@ const NewExam = ({students,guides,exams,onSave,onBack}) => {
           const j = await r.json();
           const a = j.address || {};
           const city = a.city || a.town || a.village || a.municipality || a.county || "";
-          if(city){ setED(d=>({...d,sede:city})); setGps("ok"); }
+          if(city){ setED(d=>({...d,sede:d.sede || city})); setGps("ok"); }
           else { setGps("error"); }
         }catch{ setGps("error"); }
       },
