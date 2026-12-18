@@ -829,7 +829,7 @@ const NewStudent = ({onSave, onBack, editStudent, onDelete}) => {
 };
 
 /* ─── STUDENT DETAIL ─────────────────────────────────────────────────────────── */
-const StudentDetail = ({student, guides, exams, onBack, onNewGuide, onEdit, onSetInterrotto}) => {
+const StudentDetail = ({student, guides, exams, onBack, onNewGuide, onNewExam, onEdit, onSetInterrotto}) => {
   const myGuides = guides.filter(g=>g.sid===student.id).sort((a,b)=>b.num-a.num);
   const myExams  = exams.filter(e=>e.sid===student.id);
 
@@ -961,7 +961,14 @@ const StudentDetail = ({student, guides, exams, onBack, onNewGuide, onEdit, onSe
 
         {/* Storico esami */}
         <div style={{margin:"16px 16px 0"}}>
-          <div style={{fontSize:12,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:10}}>Storico Esami</div>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+            <div style={{fontSize:12,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase"}}>Storico Esami</div>
+            {onNewExam && (
+              <button onClick={()=>onNewExam(student.id)} style={{background:`${T.blue}20`,border:`1px solid ${T.blue}40`,borderRadius:8,padding:"6px 10px",cursor:"pointer",color:T.blueL,fontSize:11,fontWeight:700}}>
+                + Nuovo
+              </button>
+            )}
+          </div>
           <div style={{background:T.card,borderRadius:14,border:`1px solid ${T.border}`,overflow:"hidden"}}>
             {myExams.length===0 ? (
               <div style={{padding:24,textAlign:"center",color:T.sec,fontSize:13}}>Nessun esame registrato</div>
@@ -1634,13 +1641,14 @@ const EditExam = ({exam, students, onSave, onBack, onDelete}) => {
 };
 
 /* ─── NEW EXAM ───────────────────────────────────────────────────────────────── */
-const NewExam = ({students,guides,exams,onSave,onBack}) => {
+const NewExam = ({students,guides,exams,onSave,onBack,presetStudentId}) => {
   const now = new Date();
   const todayISO = isoLocale(now);
   const nowTime  = now.toTimeString().slice(0,5);
 
-  const [sSearch, setSS] = useState("");
-  const [selId,   setSel] = useState(null);
+  // Dalla scheda dell'allievo l'allievo arriva già scelto (QA-006).
+  const [sSearch, setSS] = useState(()=>{ const s = students.find(x=>x.id===presetStudentId); return s ? s.cognome+" "+s.nome : ""; });
+  const [selId,   setSel] = useState(()=>students.some(x=>x.id===presetStudentId) ? presetStudentId : null);
   const [eData, setED] = useState({data:todayISO,ora:nowTime,sede:"",esito:"",motivo:"",dettaglio:"",note:""});
   const [gpsState, setGps] = useState("idle");
   const [isSaving, setIsSaving] = useState(false);
@@ -4153,6 +4161,7 @@ export default function App() {
   const [editStudent, setEditStudent]= useState(null);
   const [guideOpen,   setGuideOpen]  = useState(false);
   const [guidePreset, setGuidePreset]= useState(null);
+  const [examPreset,  setExamPreset] = useState(null); // allievo già scelto nel nuovo esame (QA-006)
   const [editGuide,   setEditGuide]  = useState(null);
   const [detailId,    setDetailId]   = useState(null);
   const [erroreCaricamento, setErroreCaricamento] = useState(false); // liste
@@ -4175,7 +4184,7 @@ export default function App() {
   // Chiude moduli e schede aperti: al cambio di utente non restano dati dell'utente di prima (revisore 1.03.05-b, n.2).
   const chiudiSchermate = () => {
     setEditStudent(null); setEditExam(null); setEditGuide(null); setGuidePreset(null);
-    setStudentOpen(false); setExamOpen(false); setGuideOpen(false);
+    setStudentOpen(false); setExamOpen(false); setExamPreset(null); setGuideOpen(false);
     setDetailId(null); setPendingBocciato(null);
   };
 
@@ -4621,6 +4630,7 @@ export default function App() {
     showToast(isEdit?"Guida aggiornata ✓":"Guida registrata ✓");
   };
 
+  const openNewExam = (presetId=null) => { setExamPreset(presetId); setExamOpen(true); };
   const openNewGuide = (presetId=null) => {
     setGuidePreset(presetId);
     setEditGuide(null);
@@ -4667,18 +4677,18 @@ export default function App() {
     if(editStudent) return <NewStudent editStudent={editStudent} onSave={handleUpdateStudent} onBack={()=>setEditStudent(null)} onDelete={handleDeleteStudent}/>;
     if(editExam)    return <EditExam exam={editExam} students={students} onSave={handleUpdateExam} onBack={()=>setEditExam(null)} onDelete={handleDeleteExam}/>;
     if(guideOpen)   return <NewGuide students={students} guides={guides} onSave={handleSaveGuide} onBack={closeGuide} presetStudentId={guidePreset} editGuide={editGuide} onDelete={handleDeleteGuide}/>;
-    if(examOpen)    return <NewExam students={students} guides={guides} exams={exams} onSave={handleSaveExam} onBack={()=>setExamOpen(false)}/>;
+    if(examOpen)    return <NewExam students={students} guides={guides} exams={exams} onSave={handleSaveExam} onBack={()=>setExamOpen(false)} presetStudentId={examPreset}/>;
     if(studentOpen) return <NewStudent onSave={handleSaveStudent} onBack={()=>setStudentOpen(false)}/>;
     if(detailId){
       const st = students.find(s=>s.id===detailId);
-      if(st) return <StudentDetail student={st} guides={guides} exams={exams} onBack={()=>setDetailId(null)} onNewGuide={openNewGuide} onEdit={setEditStudent} onSetInterrotto={()=>handleSetStato(st.id,"Interrotto")}/>;
+      if(st) return <StudentDetail student={st} guides={guides} exams={exams} onBack={()=>setDetailId(null)} onNewGuide={openNewGuide} onNewExam={openNewExam} onEdit={setEditStudent} onSetInterrotto={()=>handleSetStato(st.id,"Interrotto")}/>;
     }
     switch(active){
-      case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} onNewStudent={()=>setStudentOpen(true)} instructor={instructor} onOpenStudent={setDetailId} onEditGuide={openEditGuide} requestsRefreshKey={requestsRefreshKey}/>;
+      case "dashboard": return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>openNewExam(null)} onNewStudent={()=>setStudentOpen(true)} instructor={instructor} onOpenStudent={setDetailId} onEditGuide={openEditGuide} requestsRefreshKey={requestsRefreshKey}/>;
       case "students":  return <StudentsList students={students} setStudents={setStudents} onNewStudent={()=>setStudentOpen(true)} onOpenStudent={setDetailId}/>;
-      case "exams":     return <ExamsList students={students} exams={exams} onNewExam={()=>setExamOpen(true)} onEditExam={setEditExam}/>;
+      case "exams":     return <ExamsList students={students} exams={exams} onNewExam={()=>openNewExam(null)} onEditExam={setEditExam}/>;
       case "guides":    return <GuidesList students={students} guides={guides} onNewGuide={openNewGuide} onEditGuide={openEditGuide}/>;
-      case "calendar":  return <Calendar students={students} guides={guides} exams={exams} onBack={()=>setActive("dashboard")} onNewGuide={openNewGuide} onNewExam={()=>setExamOpen(true)} uid={session?.user?.id}/>;
+      case "calendar":  return <Calendar students={students} guides={guides} exams={exams} onBack={()=>setActive("dashboard")} onNewGuide={openNewGuide} onNewExam={()=>openNewExam(null)} uid={session?.user?.id}/>;
       case "stats":     return <Statistics students={students} exams={exams} guides={guides}/>;
       case "more":      return <More setActive={setActive}/>;
       case "certs":     return <Certifications guides={guides} instructor={instructor} onBack={()=>setActive("more")}/>;
@@ -4688,7 +4698,7 @@ export default function App() {
       case "install":   return <OnboardingInstall onBack={()=>setActive("more")}/>;
       case "guide":     return <UserGuide onBack={()=>setActive("more")}/>;
       case "contact":   return <Contattaci email={session?.user?.email} onBack={()=>setActive("dashboard")} showToast={showToast}/>;
-      default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>setExamOpen(true)} onNewStudent={()=>setStudentOpen(true)} instructor={instructor} onOpenStudent={setDetailId} onEditGuide={openEditGuide} requestsRefreshKey={requestsRefreshKey}/>;
+      default:          return <Dashboard students={students} exams={exams} guides={guides} onNewGuide={()=>openNewGuide(null)} onNewExam={()=>openNewExam(null)} onNewStudent={()=>setStudentOpen(true)} instructor={instructor} onOpenStudent={setDetailId} onEditGuide={openEditGuide} requestsRefreshKey={requestsRefreshKey}/>;
     }
   };
 
