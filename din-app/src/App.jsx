@@ -2610,7 +2610,14 @@ const Calendar = ({students, guides, exams, onBack, onNewGuide, onNewExam, uid})
   const [selDay, setSelDay] = useState(today.getDate());
   // Promemoria manuali {id,date,title,type,note}: restano su questo telefono (localStorage per utente, REV-007).
   const keyProm = uid ? `din_promemoria_${uid}` : null;
-  const [notes, setNotes]   = useState(()=>{ const v = keyProm ? leggiLS(keyProm) : null; return Array.isArray(v) ? v : []; });
+  const [notes, setNotes]   = useState(()=>{
+    if(!keyProm) return [];
+    const v = leggiLS(keyProm);
+    if(Array.isArray(v)) return v;
+    // Copia illeggibile: la si mette da parte prima che la lista vuota la sovrascriva (revisore 1.03.03, n.7).
+    try { const raw = localStorage.getItem(keyProm); if(raw) localStorage.setItem(`${keyProm}_illeggibile`, raw); } catch { /* memoria non scrivibile: l'avviso rosso lo dice */ }
+    return [];
+  });
   const [promNonSalvati, setPromNonSalvati] = useState(false);
   useEffect(()=>{ if(keyProm) setPromNonSalvati(!scriviLS(keyProm, notes)); }, [keyProm, notes]);
   const [showAdd, setShowAdd] = useState(false);
@@ -2754,7 +2761,7 @@ const Calendar = ({students, guides, exams, onBack, onNewGuide, onNewExam, uid})
         <div style={{fontSize:11.5,color:T.sec,margin:"-4px 0 10px"}}>I promemoria restano salvati solo su questo telefono.</div>
         {promNonSalvati && (
           <div role="alert" style={{margin:"0 0 10px",padding:"10px 12px",borderRadius:12,background:"rgba(239,68,68,.1)",border:"1px solid rgba(239,68,68,.3)",color:T.red,fontSize:12.5,fontWeight:700}}>
-            Questo telefono non lascia salvare i promemoria (memoria piena o navigazione privata): si perdono quando chiudi l'app.
+            Questo telefono non lascia salvare i promemoria (memoria piena o navigazione privata): quando chiudi l'app, i promemoria nuovi si perdono e quelli cancellati tornano.
           </div>
         )}
 
