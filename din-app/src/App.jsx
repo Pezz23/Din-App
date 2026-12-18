@@ -4160,6 +4160,7 @@ export default function App() {
   const erroreVisibile = erroreCaricamento || erroreIstruttore;
   const [datiCaricati, setDatiCaricati] = useState(false); // primo loadData riuscito
   const datiCaricatiRef = useRef(false); // lo stesso, letto dentro loadData
+  const istruttoreCaricatoRef = useRef(false); // profilo già in memoria: un errore di rete non copre le liste
   const [offline, setOffline] = useState(()=>typeof navigator!=="undefined" && navigator.onLine===false);
   const richiestaDati = useRef(0);
   const [toast,       setToast]      = useState(null);
@@ -4197,7 +4198,7 @@ export default function App() {
         richiestaDati.current++; richiestaIstruttore.current++; rileggere.current = false; // una lettura dell'utente di prima si scarta
         setErroreCaricamento(false); setErroreIstruttore(false);
         setInstructor(null);
-        setStudents([]); setExams([]); setGuides([]); setDatiCaricati(false); datiCaricatiRef.current = false;
+        setStudents([]); setExams([]); setGuides([]); setDatiCaricati(false); datiCaricatiRef.current = false; istruttoreCaricatoRef.current = false;
       }
     });
     return ()=>subscription.unsubscribe();
@@ -4230,6 +4231,10 @@ export default function App() {
   const uidSessione = session?.user?.id;
   useEffect(()=>{
     if(!uidSessione) return;
+    // Utente nuovo (anche senza SIGNED_OUT, es. un altro tab): niente dati dell'utente di prima (revisore 1.03.05, n.2).
+    setInstructor(null); setStudents([]); setExams([]); setGuides([]);
+    setDatiCaricati(false); datiCaricatiRef.current = false; istruttoreCaricatoRef.current = false;
+    setErroreCaricamento(false); setErroreIstruttore(false);
     loadInstructor();
     loadData();
   },[uidSessione]);
@@ -4298,12 +4303,13 @@ export default function App() {
       const scaduta = !errUtente || errUtente.name==="AuthSessionMissingError" || errUtente.status===401 || errUtente.status===403;
       if(scaduta){ showToast("Sessione scaduta: accedi di nuovo", T.red); await supabase.auth.signOut(); return; }
       console.error("loadInstructor:", errUtente);
+      if(istruttoreCaricatoRef.current) return; // rete instabile, profilo buono in memoria (revisore 1.03.05, n.1)
       setErroreIstruttore(true);
       return;
     }
     const {data, error} = await supabase.from("instructors").select("*").eq("id", user.id).single();
     if(n !== richiestaIstruttore.current) return;
-    if(error && error.code !== "PGRST116"){ console.error("loadInstructor:", error); setErroreIstruttore(true); return; }
+    if(error && error.code !== "PGRST116"){ console.error("loadInstructor:", error); if(!istruttoreCaricatoRef.current) setErroreIstruttore(true); return; }
     setErroreIstruttore(false);
     if(!data) return;
     const meta = user?.user_metadata || {};
@@ -4318,7 +4324,7 @@ export default function App() {
       if(n !== richiestaIstruttore.current) return;
       finalInstructor = updated || data;
     }
-    setInstructor(finalInstructor);
+    setInstructor(finalInstructor); istruttoreCaricatoRef.current = true;
     linkPendingInvites(finalInstructor.id, user.email);
   };
 
