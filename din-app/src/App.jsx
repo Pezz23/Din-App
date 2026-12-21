@@ -223,7 +223,7 @@ const Header = ({ onMenu, initials="?" }) => (
     padding:"4px 20px",
     display:"flex",alignItems:"center",justifyContent:"space-between",
   }}>
-    <button onClick={onMenu} style={{background:"none",border:"none",color:T.sec,cursor:"pointer",padding:4,display:"flex"}}>
+    <button onClick={onMenu} aria-label="Apri il menu" style={{background:"none",border:"none",color:T.sec,cursor:"pointer",padding:4,display:"flex"}}>
       {Ico.menu}
     </button>
     <DINLogo size={46}/>
@@ -616,7 +616,7 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,onNewStudent,inst
                       whiteSpace:"nowrap",
                     }}>{isProg?"📅 Prog.":"✅ Svolta"}</span>
                     {onEditGuide && (
-                      <button onClick={()=>onEditGuide(g)} style={{
+                      <button onClick={()=>onEditGuide(g)} aria-label="Modifica la guida" style={{
                         background:`${T.blue}20`,border:`1px solid ${T.blue}40`,
                         borderRadius:8,padding:"5px 7px",cursor:"pointer",
                         color:T.blueL,display:"flex",alignItems:"center",
@@ -2707,11 +2707,11 @@ const Calendar = ({students, guides, exams, onBack, onNewGuide, onNewExam, uid})
       <div style={{padding:"16px 16px 100px"}}>
         {/* Navigazione mese */}
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16}}>
-          <button onClick={prevMonth} style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:10,width:36,height:36,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:T.mid}}>
+          <button onClick={prevMonth} aria-label="Mese precedente" style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:10,width:36,height:36,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:T.mid}}>
             {Ico.chevL}
           </button>
           <div style={{fontSize:17,fontWeight:800,color:T.pri}}>{MESI[viewM]} {viewY}</div>
-          <button onClick={nextMonth} style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:10,width:36,height:36,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:T.mid}}>
+          <button onClick={nextMonth} aria-label="Mese successivo" style={{background:T.card,border:`1px solid ${T.border}`,borderRadius:10,width:36,height:36,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:T.mid}}>
             {Ico.chevR}
           </button>
         </div>
@@ -3169,7 +3169,7 @@ const AuthScreen = ({onAuth, inviteEmail, inviteNome: prefillNome, inviteCognome
           <div style={{width:"100%",maxWidth:480,background:T.surface,borderRadius:"20px 20px 0 0",border:`1px solid ${T.border}`,maxHeight:"88vh",display:"flex",flexDirection:"column",animation:"fadeUp .25s ease"}}>
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"16px 20px",borderBottom:`1px solid ${T.border}`,flexShrink:0}}>
               <div style={{fontSize:14,fontWeight:800,letterSpacing:"0.06em"}}>INFORMATIVA PRIVACY</div>
-              <button onClick={()=>setShowPrivacy(false)} style={{background:"none",border:"none",color:T.sec,fontSize:22,cursor:"pointer",lineHeight:1,padding:4}}>✕</button>
+              <button onClick={()=>setShowPrivacy(false)} aria-label="Chiudi l'informativa" style={{background:"none",border:"none",color:T.sec,fontSize:22,cursor:"pointer",lineHeight:1,padding:4}}>✕</button>
             </div>
             <div style={{overflowY:"auto",padding:"20px 20px 32px",fontSize:13,color:T.mid,lineHeight:1.7}}>
               <p style={{fontSize:11,color:T.sec,marginBottom:16}}>ai sensi del Regolamento UE 2016/679 (GDPR)</p>
