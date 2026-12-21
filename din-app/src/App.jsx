@@ -4189,7 +4189,11 @@ const AvvisoInformativa = ({uid}) => {
   });
   const [aperta, setAperta] = useState(false);
   if(!visibile) return null;
-  const chiudi = () => { try { localStorage.setItem(chiave,"1"); } catch {} setAperta(false); setVisibile(false); };
+  const chiudi = () => {
+    try { localStorage.setItem(chiave,"1"); } catch {}
+    setAperta(false); setVisibile(false);
+    setTimeout(()=>document.getElementById("contenuto-app")?.focus(), 0);
+  };
   return (
     <>
       <div role="status" style={{
@@ -4849,7 +4853,7 @@ export default function App() {
           )}
           <AvvisoInformativa key={session.user.id} uid={session.user.id}/>
           <AvvisoBanner/>
-          <div style={{flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch"}}>
+          <div id="contenuto-app" tabIndex={-1} style={{flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch",outline:"none"}}>
             {active==="dashboard" && !erroreVisibile && !editStudent && !editExam && !guideOpen && !examOpen && !studentOpen && !detailId && (
               <SchedaQuestionario key={session.user.id} uid={session.user.id} creatoIl={session.user.created_at} showToast={showToast}/>
             )}
