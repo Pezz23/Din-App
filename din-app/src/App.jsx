@@ -3191,12 +3191,21 @@ const AuthScreen = ({onAuth, inviteEmail, inviteNome: prefillNome, inviteCognome
 const INFORMATIVA_DATA = "2026-12-21";
 const CHIAVE_INFORMATIVA_ACCETTATA = `din_informativa_${INFORMATIVA_DATA}_accettata`;
 // Usata alla registrazione (con «Ho letto e accetto») e dall'avviso «Informativa aggiornata» (con «Ho letto»).
-const InformativaPrivacy = ({onClose, onAccept}) => (
-    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.82)",zIndex:300,display:"flex",alignItems:"flex-end",justifyContent:"center",padding:"0 0 0 0"}}>
+const InformativaPrivacy = ({onClose, onAccept}) => {
+  const chiudiRef = useRef(null);
+  useEffect(()=>{
+    const prima = document.activeElement;
+    chiudiRef.current?.focus();
+    const esc = e => { if(e.key==="Escape") onClose(); };
+    document.addEventListener("keydown", esc);
+    return ()=>{ document.removeEventListener("keydown", esc); prima?.focus?.(); };
+  },[]);
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="titolo-informativa" style={{position:"fixed",inset:0,background:"rgba(0,0,0,.82)",zIndex:300,display:"flex",alignItems:"flex-end",justifyContent:"center",padding:"0 0 0 0"}}>
       <div style={{width:"100%",maxWidth:480,background:T.surface,borderRadius:"20px 20px 0 0",border:`1px solid ${T.border}`,maxHeight:"88vh",display:"flex",flexDirection:"column",animation:"fadeUp .25s ease"}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"16px 20px",borderBottom:`1px solid ${T.border}`,flexShrink:0}}>
-          <div style={{fontSize:14,fontWeight:800,letterSpacing:"0.06em"}}>INFORMATIVA PRIVACY</div>
-          <button onClick={onClose} aria-label="Chiudi l'informativa" style={{background:"none",border:"none",color:T.sec,fontSize:22,cursor:"pointer",lineHeight:1,padding:4}}>✕</button>
+          <div id="titolo-informativa" style={{fontSize:14,fontWeight:800,letterSpacing:"0.06em"}}>INFORMATIVA PRIVACY</div>
+          <button ref={chiudiRef} onClick={onClose} aria-label="Chiudi l'informativa" style={{background:"none",border:"none",color:T.sec,fontSize:22,cursor:"pointer",lineHeight:1,padding:4}}>✕</button>
         </div>
         <div style={{overflowY:"auto",padding:"20px 20px 32px",fontSize:13,color:T.mid,lineHeight:1.7}}>
           <p style={{fontSize:11,color:T.sec,marginBottom:16}}>ai sensi del Regolamento UE 2016/679 (GDPR)</p>
@@ -3228,7 +3237,8 @@ const InformativaPrivacy = ({onClose, onAccept}) => (
         </div>
       </div>
     </div>
-);
+  );
+};
 
 /* ─── DIN LEGAL PROTECTION (WIP) ────────────────────────────────────────────── */
 const LegalProtection = ({onBack}) => (
