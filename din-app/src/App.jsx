@@ -222,7 +222,7 @@ const Header = ({ onMenu, initials="?" }) => (
     padding:"4px 20px",
     display:"flex",alignItems:"center",justifyContent:"space-between",
   }}>
-    <button onClick={onMenu} aria-label="Apri il menu" style={{background:"none",border:"none",color:T.sec,cursor:"pointer",padding:4,display:"flex"}}>
+    <button id="apri-menu" onClick={onMenu} aria-label="Apri il menu" style={{background:"none",border:"none",color:T.sec,cursor:"pointer",padding:4,display:"flex"}}>
       {Ico.menu}
     </button>
     <DINLogo size={46}/>
@@ -3863,13 +3863,27 @@ const Toast = ({msg,color}) => (
 );
 
 /* ─── DRAWER MENU ─────────────────────────────────────────────────────────────── */
-const DrawerMenu = ({open,onClose,setActive,onLogout}) => (
+const DrawerMenu = ({open,onClose,setActive,onLogout}) => {
+  // Aperto: il focus entra nel pannello ed Esc lo chiude. Chiuso: il focus torna al pulsante del menu.
+  const pannello = useRef(null);
+  const eraAperto = useRef(false);
+  useEffect(()=>{
+    if(open){
+      eraAperto.current = true;
+      pannello.current?.querySelector('[role="button"],button')?.focus();
+      const esc = e => { if(e.key==="Escape") onClose(); };
+      document.addEventListener("keydown", esc);
+      return ()=>document.removeEventListener("keydown", esc);
+    }
+    if(eraAperto.current){ eraAperto.current = false; document.getElementById("apri-menu")?.focus(); }
+  },[open]);
+  return (
   <>
     <div onClick={onClose} style={{
       position:"fixed",inset:0,background:"rgba(0,0,0,.6)",zIndex:150,
       opacity:open?1:0,pointerEvents:open?"all":"none",transition:"opacity .25s",
     }}/>
-    <div style={{
+    <div ref={pannello} style={{
       position:"fixed",top:0,left:open?0:-280,bottom:0,width:260,
       background:T.surface,borderRight:`1px solid ${T.border}`,
       // QA-008: chiuso, il pannello esce anche da Tab e dal lettore di schermo (dopo l'animazione).
@@ -3910,7 +3924,8 @@ const DrawerMenu = ({open,onClose,setActive,onLogout}) => (
       </button>
     </div>
   </>
-);
+  );
+};
 
 /* ─── CONTATTACI E QUESTIONARIO (giro 1.03) ──────────────────────────────────── */
 // localStorage può rifiutare (Safari privato): leggiLS dà null, scriviLS dà false (chi chiama decide se avvisare).
