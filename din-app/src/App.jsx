@@ -380,6 +380,12 @@ const TTextarea = ({value,onChange,rows=3,placeholder=""}) => (
 
 const Divider = () => <div style={{height:1,background:T.border}}/>;
 
+// Un div cliccabile diventa un pulsante per tastiera e lettore di schermo: Invio e Spazio lo attivano.
+const premi = (fn, extra={}) => ({
+  role:"button", tabIndex:0, ...extra,
+  onKeyDown:e=>{ if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); fn(e); } },
+});
+
 /* ─── DONUT CHART ────────────────────────────────────────────────────────────── */
 const DonutChart = ({ data }) => {
   const r = 52, cx = 70, cy = 70, stroke = 18;
@@ -598,7 +604,7 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,onNewStudent,inst
                   <div onClick={()=>onOpenStudent&&onOpenStudent(st.id)} style={{cursor:"pointer",flexShrink:0}}>
                     <Avatar nome={st.nome} cognome={st.cognome} id={st.id} size={40}/>
                   </div>
-                  <div onClick={()=>onOpenStudent&&onOpenStudent(st.id)} style={{flex:1,minWidth:0,cursor:"pointer"}}>
+                  <div onClick={()=>onOpenStudent&&onOpenStudent(st.id)} {...premi(()=>onOpenStudent&&onOpenStudent(st.id))} style={{flex:1,minWidth:0,cursor:"pointer"}}>
                     <div style={{display:"flex",alignItems:"baseline",gap:8}}>
                       <div style={{fontSize:14,fontWeight:700,color:T.pri}}>{st.cognome} {st.nome}</div>
                       <div style={{fontSize:11,color:T.blueL,fontWeight:600,whiteSpace:"nowrap"}}>{numGuide} guide</div>
@@ -648,6 +654,7 @@ const Dashboard = ({students,exams,guides,onNewGuide,onNewExam,onNewStudent,inst
               <div key={e.id}>
                 <div
                   onClick={()=>onOpenStudent&&onOpenStudent(st.id)}
+                  {...premi(()=>onOpenStudent&&onOpenStudent(st.id))}
                   style={{padding:"13px 16px",display:"flex",alignItems:"center",gap:12,cursor:"pointer"}}
                   onMouseEnter={ev=>ev.currentTarget.style.background=T.card2}
                   onMouseLeave={ev=>ev.currentTarget.style.background="transparent"}
@@ -742,7 +749,7 @@ const StudentsList = ({students, setStudents, onNewStudent, onOpenStudent}) => {
         )}
         {filtered.map((s,i)=>(
           <div key={s.id}>
-            <div onClick={()=>onOpenStudent(s.id)} style={{padding:"14px 16px",display:"flex",alignItems:"center",gap:12,cursor:"pointer"}}
+            <div onClick={()=>onOpenStudent(s.id)} {...premi(()=>onOpenStudent(s.id))} style={{padding:"14px 16px",display:"flex",alignItems:"center",gap:12,cursor:"pointer"}}
               onMouseEnter={e=>e.currentTarget.style.background=T.card2}
               onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
               <Avatar nome={s.nome} cognome={s.cognome} id={s.id} size={44}/>
@@ -1259,7 +1266,7 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
           {CHECKLIST.map((voce,i)=>{
             const on = !!checks[voce];
             return (
-              <div key={voce} onClick={()=>toggle(voce)}
+              <div key={voce} onClick={()=>toggle(voce)} {...premi(()=>toggle(voce),{"aria-pressed":on})}
                 style={{
                   display:"flex",alignItems:"center",gap:12,
                   padding:"13px 0",cursor:"pointer",
@@ -1460,6 +1467,7 @@ const ExamsList = ({students, exams, onNewExam, onEditExam}) => {
             <div key={ex.id}>
               <div style={{padding:"15px 16px",display:"flex",alignItems:"center",gap:12,cursor:"pointer"}}
                 onClick={ex.esito==="In programma" && ex.data > todayISO && onEditExam ? ()=>onEditExam(ex) : undefined}
+                {...(ex.esito==="In programma" && ex.data > todayISO && onEditExam ? premi(()=>onEditExam(ex)) : {})}
                 onMouseEnter={e=>e.currentTarget.style.background=T.card2}
                 onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
                 <Avatar nome={st.nome} cognome={st.cognome} id={st.id} size={44}/>
@@ -2188,7 +2196,7 @@ const More = ({setActive}) => (
         {label:"Esporta Dati",sub:"Resoconto esami in Excel",icon:Ico.save,target:"export"},
         {label:"DIN Legal Protection",sub:"Tutela legale per istruttori",icon:Ico.shield,target:"legal"},
       ].map(item=>(
-        <div key={item.target} onClick={()=>setActive(item.target)}
+        <div key={item.target} onClick={()=>setActive(item.target)} {...premi(()=>setActive(item.target))}
           style={{
             background:T.card,borderRadius:14,padding:"16px",marginBottom:10,
             border:`1px solid ${T.border}`,display:"flex",alignItems:"center",gap:14,cursor:"pointer",
@@ -2735,7 +2743,7 @@ const Calendar = ({students, guides, exams, onBack, onNewGuide, onNewExam, uid})
               const tod = isToday(d);
               const weekend = (i % 7) >= 5;
               return (
-                <div key={i} onClick={()=>setSelDay(d)}
+                <div key={i} onClick={()=>setSelDay(d)} {...premi(()=>setSelDay(d),{"aria-pressed":sel})}
                   style={{
                     borderRadius:10,padding:"6px 4px",textAlign:"center",cursor:"pointer",
                     background: sel ? T.blue : tod ? `${T.blue}25` : "transparent",
@@ -3459,7 +3467,7 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
         <SectionCard icon={Ico.cal} title="Periodo">
           <div style={{display:"flex",flexDirection:"column",gap:8}}>
             {PERIODS.map(p=>(
-              <div key={p.v} onClick={()=>setPeriod(p.v)}
+              <div key={p.v} onClick={()=>setPeriod(p.v)} {...premi(()=>setPeriod(p.v),{"aria-pressed":period===p.v})}
                 style={{
                   padding:"13px 16px",borderRadius:12,cursor:"pointer",
                   background: period===p.v ? `${T.blue}20` : T.card2,
@@ -3489,7 +3497,7 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
         </SectionCard>
 
         {/* Toggle In programma */}
-        <div onClick={()=>setExcludeProgramma(p=>!p)} style={{
+        <div onClick={()=>setExcludeProgramma(p=>!p)} {...premi(()=>setExcludeProgramma(p=>!p),{"aria-pressed":excludeProgramma})} style={{
           display:"flex",alignItems:"center",justifyContent:"space-between",
           background:T.card,border:`1px solid ${T.border}`,borderRadius:14,
           padding:"14px 16px",marginBottom:12,cursor:"pointer",
@@ -3652,7 +3660,7 @@ const OnboardingInstall = ({firstTime, onDone, onBack}) => {
         {firstTime ? (
           <div>
             {/* Spunta "non mostrare più" */}
-            <div onClick={toggleSpunta} style={{
+            <div onClick={toggleSpunta} {...premi(toggleSpunta,{"aria-pressed":spunta})} style={{
               display:"flex",alignItems:"center",gap:14,
               padding:"16px",borderRadius:14,cursor:"pointer",marginBottom:14,
               background:spunta?`${T.green}15`:`${T.card}`,
@@ -3827,7 +3835,7 @@ const DrawerMenu = ({open,onClose,setActive,onLogout}) => (
           {label:"Contattaci",target:"contact"},
           {label:"Installa l'app",target:"install"},
         ].map(item=>(
-          <div key={item.target} onClick={()=>{setActive(item.target);onClose();}}
+          <div key={item.target} onClick={()=>{setActive(item.target);onClose();}} {...premi(()=>{setActive(item.target);onClose();})}
             style={{padding:"13px 0",borderBottom:`1px solid ${T.border}`,fontSize:14,fontWeight:600,color:T.mid,cursor:"pointer"}}>
             {item.label}
           </div>
