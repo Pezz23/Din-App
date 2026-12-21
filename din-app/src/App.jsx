@@ -3287,7 +3287,7 @@ const caricaXlsx = () => {
 };
 
 const ExportData = ({students, exams, guides, instructor, onBack}) => {
-  const [scarico, setScarico] = useState(""); // "" | "carico" | "errore"
+  const [scarico, setScarico] = useState(""); // "" | "carico" | "pronto" | "errore"
   useEffect(()=>{ caricaXlsx().catch(()=>{}); },[]);
   const [period,           setPeriod]           = useState(30);
   const [type,             setType]             = useState("entrambi"); // esami | guide | entrambi
@@ -3377,11 +3377,13 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
 
   const download = async () => {
     if(scarico==="carico") return;
-    let XLSX = xlsxPronto;
+    const XLSX = xlsxPronto;
     if(!XLSX){
+      // Dopo un'attesa il download non viene più dal tocco: su iPhone sarebbe bloccato. Si chiede un secondo tocco.
       setScarico("carico");
-      try { XLSX = await caricaXlsx(); }
-      catch { setScarico("errore"); return; }
+      try { await caricaXlsx(); setScarico("pronto"); }
+      catch { setScarico("errore"); }
+      return;
     }
     setScarico("");
     const wb = XLSX.utils.book_new();
@@ -3597,6 +3599,11 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
         }}>
           <span style={{display:"flex"}}>{Ico.save}</span> {scarico==="carico" ? "PREPARAZIONE…" : "SCARICA RESOCONTO"}
         </button>
+        {scarico==="pronto" && (
+          <div role="status" style={{textAlign:"center",fontSize:12,color:T.green,marginTop:10,fontWeight:600}}>
+            Pronto: tocca di nuovo SCARICA RESOCONTO
+          </div>
+        )}
         {scarico==="errore" && (
           <div role="alert" style={{textAlign:"center",fontSize:12,color:T.red,marginTop:10,fontWeight:600}}>
             Export non riuscito: controlla la connessione e riprova. Se l'app era aperta da tanto, chiudila e riaprila.
