@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useId, isValidElement, cloneElement } from "react";
 import * as XLSX from "xlsx";
 import { supabase } from "./supabase";
 import { Analytics } from "@vercel/analytics/react";
@@ -329,17 +329,24 @@ const SectionCard = ({icon,title,children}) => (
   </div>
 );
 
-const Field = ({label,children}) => (
-  <div style={{marginBottom:18}}>
-    <div style={{fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:8}}>{label}</div>
-    {children}
-  </div>
-);
+// Field collega l'etichetta al campo (label htmlFor + id) quando il figlio è un campo solo.
+const Field = ({label,children}) => {
+  const idNuovo = useId();
+  const campo = isValidElement(children) && [TInput,TSelect,TTextarea,"input","select","textarea"].includes(children.type);
+  const id = campo ? (children.props.id || idNuovo) : null;
+  const stile = {display:"block",fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:8};
+  return (
+    <div style={{marginBottom:18}}>
+      {campo ? <label htmlFor={id} style={stile}>{label}</label> : <div style={stile}>{label}</div>}
+      {campo && !children.props.id ? cloneElement(children,{id}) : children}
+    </div>
+  );
+};
 
-const TInput = ({value,onChange,type="text",placeholder="",icon,error,disabled}) => (
+const TInput = ({id,value,onChange,type="text",placeholder="",icon,error,disabled}) => (
   <div style={{position:"relative"}}>
     {icon&&<span style={{position:"absolute",left:14,top:"50%",transform:"translateY(-50%)",color:T.sec,display:"flex"}}>{icon}</span>}
-    <input type={type} value={value} onChange={onChange} placeholder={placeholder} disabled={disabled}
+    <input id={id} type={type} value={value} onChange={onChange} placeholder={placeholder} disabled={disabled}
       style={{
         width:"100%",background:disabled?T.card:T.card2,
         border:`1px solid ${error?"rgba(239,68,68,.5)":T.border}`,
@@ -353,9 +360,9 @@ const TInput = ({value,onChange,type="text",placeholder="",icon,error,disabled})
   </div>
 );
 
-const TSelect = ({value,onChange,options,placeholder=""}) => (
+const TSelect = ({id,value,onChange,options,placeholder=""}) => (
   <div style={{position:"relative"}}>
-    <select value={value} onChange={onChange} style={{
+    <select id={id} value={value} onChange={onChange} style={{
       width:"100%",background:T.card2,border:`1px solid ${T.border}`,
       borderRadius:12,padding:"14px 40px 14px 16px",
       color:value?""+T.pri:T.sec,fontSize:16,outline:"none",appearance:"none",cursor:"pointer",
@@ -367,8 +374,8 @@ const TSelect = ({value,onChange,options,placeholder=""}) => (
   </div>
 );
 
-const TTextarea = ({value,onChange,rows=3,placeholder=""}) => (
-  <textarea rows={rows} value={value} onChange={onChange} placeholder={placeholder}
+const TTextarea = ({id,value,onChange,rows=3,placeholder=""}) => (
+  <textarea id={id} rows={rows} value={value} onChange={onChange} placeholder={placeholder}
     style={{
       width:"100%",background:T.card2,border:`1px solid ${T.border}`,
       borderRadius:12,padding:"14px 16px",color:T.pri,fontSize:16,outline:"none",resize:"vertical",
