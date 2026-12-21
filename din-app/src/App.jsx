@@ -2227,7 +2227,7 @@ const More = ({setActive}) => (
       ))}
     </div>
     {/* Versione */}
-    <div style={{textAlign:"center",marginTop:24,fontSize:11,color:"#3A4659",letterSpacing:"0.04em"}}>
+    <div style={{textAlign:"center",marginTop:24,fontSize:11,color:T.sec,letterSpacing:"0.04em"}}>
       DIN · versione {APP_VERSION}
     </div>
   </div>
