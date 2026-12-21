@@ -5,7 +5,6 @@ import { Analytics } from "@vercel/analytics/react";
 
 /* ─── GLOBAL STYLES ─────────────────────────────────────────────────────────── */
 const G = `
-@import url('https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,800&family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap');
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 button,[role=button]{user-select:none;-webkit-user-select:none}
 html,body{background:#0A0E1A;font-family:'DM Sans',sans-serif;color:#F0F4FF;height:100%;overscroll-behavior:none;overflow:hidden}
@@ -426,7 +425,7 @@ const DonutChart = ({ data }) => {
           <div key={d.label} style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
             <div style={{width:10,height:10,borderRadius:2,background:d.color,flexShrink:0}}/>
             <span style={{fontSize:12,color:T.mid,flex:1}}>{d.label}</span>
-            <span style={{fontSize:12,color:T.sec,fontFamily:"'DM Mono',monospace"}}>{d.count} ({d.pct}%)</span>
+            <span style={{fontSize:12,color:T.sec,fontFamily:"monospace"}}>{d.count} ({d.pct}%)</span>
           </div>
         ))}
       </div>
@@ -1304,7 +1303,7 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
               onFocus={e=>e.target.style.borderColor=T.blue}
               onBlur={e=>e.target.style.borderColor=T.border}
             />
-            <span style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",fontSize:11,color:T.sec,fontFamily:"'DM Mono'"}}>{nota.length}/50</span>
+            <span style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",fontSize:11,color:T.sec,fontFamily:"monospace"}}>{nota.length}/50</span>
           </div>
         </SectionCard>
 
@@ -2281,7 +2280,7 @@ const Certifications = ({guides, instructor, onBack}) => {
             <div style={{marginTop:8}}>
               <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
                 <span style={{fontSize:11,color:T.sec}}>Progresso</span>
-                <span style={{fontSize:11,color:T.blueL,fontFamily:"'DM Mono'"}}>{current}/{threshold} {unit}</span>
+                <span style={{fontSize:11,color:T.blueL,fontFamily:"monospace"}}>{current}/{threshold} {unit}</span>
               </div>
               <div style={{height:5,borderRadius:3,background:T.border}}>
                 <div style={{height:"100%",borderRadius:3,width:`${pct}%`,background:`linear-gradient(90deg,${T.blue},#7C3AED)`}}/>
