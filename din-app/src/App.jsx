@@ -3136,10 +3136,10 @@ const AuthScreen = ({onAuth, inviteEmail, inviteNome: prefillNome, inviteCognome
                 />
                 <label htmlFor="privacy-check" style={{fontSize:12,color:T.mid,lineHeight:1.5,cursor:"pointer"}}>
                   Ho letto e accetto l'{" "}
-                  <span onClick={e=>{e.preventDefault();setShowPrivacy(true);}}
-                    style={{color:T.blue,fontWeight:700,textDecoration:"underline",cursor:"pointer"}}>
+                  <button type="button" onClick={e=>{e.preventDefault();setShowPrivacy(true);}}
+                    style={{background:"none",border:"none",padding:0,font:"inherit",color:T.blue,fontWeight:700,textDecoration:"underline",cursor:"pointer"}}>
                     informativa privacy
-                  </span>
+                  </button>
                 </label>
               </div>
             )}
