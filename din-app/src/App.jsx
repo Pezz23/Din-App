@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useId, isValidElement, cloneElement } from "react";
-import * as XLSX from "xlsx";
 import { supabase } from "./supabase";
 import { Analytics } from "@vercel/analytics/react";
 
@@ -3275,7 +3274,17 @@ const LegalProtection = ({onBack}) => (
 );
 
 /* ─── EXPORT (resoconto esami CSV) ──────────────────────────────────────────── */
+// xlsx pesa molto: si scarica solo quando serve (schermata Esporta Dati), una volta sola.
+// Se è già caricato, l'export parte subito dal tocco (su iPhone un download dopo un'attesa può essere bloccato).
+let xlsxInCarico = null, xlsxPronto = null;
+const caricaXlsx = () => {
+  if(!xlsxInCarico) xlsxInCarico = import("xlsx").then(m=>{ xlsxPronto = m; return m; }).catch(e=>{ xlsxInCarico = null; throw e; });
+  return xlsxInCarico;
+};
+
 const ExportData = ({students, exams, guides, instructor, onBack}) => {
+  const [scarico, setScarico] = useState(""); // "" | "carico" | "errore"
+  useEffect(()=>{ caricaXlsx().catch(()=>{}); },[]);
   const [period,           setPeriod]           = useState(30);
   const [type,             setType]             = useState("entrambi"); // esami | guide | entrambi
   const [excludeProgramma, setExcludeProgramma] = useState(true);
@@ -3362,7 +3371,15 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
     });
   };
 
-  const download = () => {
+  const download = async () => {
+    if(scarico==="carico") return;
+    let XLSX = xlsxPronto;
+    if(!XLSX){
+      setScarico("carico");
+      try { XLSX = await caricaXlsx(); }
+      catch { setScarico("errore"); return; }
+    }
+    setScarico("");
     const wb = XLSX.utils.book_new();
     const periodLabel = isCustom
       ? `Dal ${dateFrom||"—"} al ${dateTo||"—"}`
@@ -3564,7 +3581,7 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
         </SectionCard>
 
         {/* Download */}
-        <button onClick={download} disabled={!canDownload} style={{
+        <button onClick={download} disabled={!canDownload||scarico==="carico"} style={{
           width:"100%",padding:17,borderRadius:14,
           background: canDownload ? T.blue : T.card2,
           border:"none",
@@ -3574,8 +3591,13 @@ const ExportData = ({students, exams, guides, instructor, onBack}) => {
           boxShadow: canDownload ? `0 8px 24px rgba(29,110,245,.4)` : "none",
           letterSpacing:"0.04em",
         }}>
-          <span style={{display:"flex"}}>{Ico.save}</span> SCARICA RESOCONTO
+          <span style={{display:"flex"}}>{Ico.save}</span> {scarico==="carico" ? "PREPARAZIONE…" : "SCARICA RESOCONTO"}
         </button>
+        {scarico==="errore" && (
+          <div role="alert" style={{textAlign:"center",fontSize:12,color:T.red,marginTop:10,fontWeight:600}}>
+            Export non riuscito: controlla la connessione e riprova. Se l'app era aperta da tanto, chiudila e riaprila.
+          </div>
+        )}
         {customInvalid && (
           <div style={{textAlign:"center",fontSize:12,color:T.orange,marginTop:10,fontWeight:600}}>
             Seleziona una data di inizio e di fine per procedere
