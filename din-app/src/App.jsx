@@ -3178,12 +3178,15 @@ const AuthScreen = ({onAuth, inviteEmail, inviteNome: prefillNome, inviteCognome
       </div>
 
       {/* Modal informativa privacy */}
-      {showPrivacy && <InformativaPrivacy onClose={()=>setShowPrivacy(false)} onAccept={()=>{setPrivacyAccepted(true);setShowPrivacy(false);}}/>}
+      {showPrivacy && <InformativaPrivacy onClose={()=>setShowPrivacy(false)} onAccept={()=>{ try { localStorage.setItem(CHIAVE_INFORMATIVA_ACCETTATA,"1"); } catch {} setPrivacyAccepted(true);setShowPrivacy(false);}}/>}
     </div>
   );
 };
 
 /* ─── INFORMATIVA PRIVACY ───────────────────────────────────────────────────── */
+// Versione del testo: cambiarla quando l'informativa cambia, così l'avviso torna una volta.
+const INFORMATIVA_DATA = "2026-12-21";
+const CHIAVE_INFORMATIVA_ACCETTATA = `din_informativa_${INFORMATIVA_DATA}_accettata`;
 // Usata alla registrazione (con «Ho letto e accetto») e dall'avviso «Informativa aggiornata» (con «Ho letto»).
 const InformativaPrivacy = ({onClose, onAccept}) => (
     <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.82)",zIndex:300,display:"flex",alignItems:"flex-end",justifyContent:"center",padding:"0 0 0 0"}}>
@@ -4163,13 +4166,13 @@ const AVVISO = {
   testo: "Stiamo migliorando DIN: nei prossimi giorni arriveranno aggiornamenti. L'app resta sempre utilizzabile. Se noti qualcosa di strano, ricarica la pagina o scrivici.",
 };
 
-// Avviso una volta sola a chi era già registrato quando l'informativa è cambiata (D3 A, 21/12/2026).
-const INFORMATIVA_DATA = "2026-12-21";
-const AvvisoInformativa = ({uid, creatoIl}) => {
+// Avviso una volta sola a chi non ha ancora letto il testo nuovo dell'informativa (D3 A, 21/12/2026).
+// Chi si registra con il testo nuovo lo accetta: il telefono lo segna con CHIAVE_INFORMATIVA_ACCETTATA.
+const AvvisoInformativa = ({uid}) => {
   const chiave = `din_informativa_${INFORMATIVA_DATA}_${uid}`;
   const [visibile, setVisibile] = useState(()=>{
-    if(!uid || !creatoIl || String(creatoIl).slice(0,10) >= INFORMATIVA_DATA) return false;
-    try { return !localStorage.getItem(chiave); } catch { return true; }
+    if(!uid) return false;
+    try { return !localStorage.getItem(chiave) && !localStorage.getItem(CHIAVE_INFORMATIVA_ACCETTATA); } catch { return true; }
   });
   const [aperta, setAperta] = useState(false);
   if(!visibile) return null;
@@ -4831,7 +4834,7 @@ export default function App() {
               Sei offline: i dati potrebbero non essere aggiornati
             </div>
           )}
-          <AvvisoInformativa key={session.user.id} uid={session.user.id} creatoIl={session.user.created_at}/>
+          <AvvisoInformativa key={session.user.id} uid={session.user.id}/>
           <AvvisoBanner/>
           <div style={{flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch"}}>
             {active==="dashboard" && !erroreVisibile && !editStudent && !editExam && !guideOpen && !examOpen && !studentOpen && !detailId && (
