@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useId, isValidElement, cloneElement } from "react";
+import { useState, useEffect, useRef, useId, isValidElement, cloneElement, Children } from "react";
 import { supabase } from "./supabase";
 import { Analytics } from "@vercel/analytics/react";
 
@@ -328,16 +328,19 @@ const SectionCard = ({icon,title,children}) => (
   </div>
 );
 
-// Field collega l'etichetta al campo (label htmlFor + id) quando il figlio è un campo solo.
-const Field = ({label,children}) => {
+// Field collega l'etichetta al campo (label htmlFor + id): da solo se tra i figli c'è un campo solo;
+// con `id` dato quando il campo è dentro un riquadro (lo stesso id va sul campo).
+const Field = ({label,children,id:idDato}) => {
   const idNuovo = useId();
-  const campo = isValidElement(children) && [TInput,TSelect,TTextarea,"input","select","textarea"].includes(children.type);
-  const id = campo ? (children.props.id || idNuovo) : null;
+  const figli = Children.toArray(children);
+  const campi = figli.filter(c=>isValidElement(c) && [TInput,TSelect,TTextarea,"input","select","textarea"].includes(c.type));
+  const auto = !idDato && campi.length===1 ? campi[0] : null;
+  const id = idDato || (auto ? (auto.props.id || idNuovo) : null);
   const stile = {display:"block",fontSize:11,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",marginBottom:8};
   return (
     <div style={{marginBottom:18}}>
-      {campo ? <label htmlFor={id} style={stile}>{label}</label> : <div style={stile}>{label}</div>}
-      {campo && !children.props.id ? cloneElement(children,{id}) : children}
+      {id ? <label htmlFor={id} style={stile}>{label}</label> : <div style={stile}>{label}</div>}
+      {auto && !auto.props.id ? figli.map(c=>c===auto ? cloneElement(c,{id}) : c) : children}
     </div>
   );
 };
@@ -1191,9 +1194,9 @@ const NewGuide = ({students, guides, onSave, onBack, presetStudentId, editGuide,
         <SectionCard icon={Ico.user} title="Allievo">
           {/* In modifica l'allievo non si cambia: il numero della guida è il suo (REV-010). */}
           {!presetStudentId && !isEdit && (
-            <Field label="Seleziona allievo *">
+            <Field label="Seleziona allievo *" id="guida-allievo">
               <div style={{position:"relative"}}>
-                <input value={sSearch} onChange={e=>{setSS(e.target.value);setSel(null);setDrop(true);setAllievoErr(false)}}
+                <input id="guida-allievo" value={sSearch} onChange={e=>{setSS(e.target.value);setSel(null);setDrop(true);setAllievoErr(false)}}
                   placeholder="Cerca allievo..."
                   style={{width:"100%",background:T.card2,border:`1px solid ${allievoErr?T.red:selId?T.blue:T.border}`,borderRadius:10,padding:"12px 14px",color:T.pri,fontSize:14,outline:"none",transition:"border-color .2s"}}
                   onFocus={e=>{e.target.style.borderColor=allievoErr?T.red:T.blue;setDrop(true)}}
@@ -1762,11 +1765,11 @@ const NewExam = ({students,guides,exams,onSave,onBack,presetStudentId}) => {
         {/* DATI ALLIEVO */}
         <SectionCard icon={Ico.user} title="Dati Allievo">
           {/* Autocomplete */}
-          <Field label="Allievo">
+          <Field label="Allievo" id="esame-allievo">
             <div style={{position:"relative"}}>
               <div style={{display:"flex",gap:8}}>
                 <div style={{flex:1,position:"relative"}}>
-                  <input value={sSearch} onChange={e=>{setSS(e.target.value);setSel(null);setDrop(true)}}
+                  <input id="esame-allievo" value={sSearch} onChange={e=>{setSS(e.target.value);setSel(null);setDrop(true)}}
                     placeholder="Cerca allievo..."
                     style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:10,padding:"11px 14px",color:T.pri,fontSize:14,outline:"none"}}
                     onFocus={e=>{e.target.style.borderColor=T.blue}}
@@ -2588,10 +2591,10 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
         <div>
         <div style={{fontSize:12,color:T.sec,fontWeight:700,letterSpacing:"0.08em",textTransform:"uppercase",margin:"18px 0 12px"}}>Impostazioni Economiche</div>
         <div style={{background:T.card,borderRadius:16,border:`1px solid ${T.border}`,padding:"16px"}}>
-          <Field label="Tariffa oraria (€/h)">
+          <Field label="Tariffa oraria (€/h)" id="profilo-tariffa">
             <div style={{position:"relative"}}>
               <span style={{position:"absolute",left:14,top:"50%",transform:"translateY(-50%)",color:T.sec,fontSize:16,fontWeight:700}}>€</span>
-              <input
+              <input id="profilo-tariffa"
                 type="number" value={tariffa} onChange={e=>setTariffa(e.target.value)}
                 placeholder="Es. 20"
                 style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:12,padding:"14px 16px 14px 36px",color:T.pri,fontSize:16,outline:"none"}}
@@ -2600,10 +2603,10 @@ const Profile = ({students,exams,guides,instructor,onBack,onUpdateInstructor}) =
               />
             </div>
           </Field>
-          <Field label="Obiettivo annuale (€)">
+          <Field label="Obiettivo annuale (€)" id="profilo-obiettivo">
             <div style={{position:"relative"}}>
               <span style={{position:"absolute",left:14,top:"50%",transform:"translateY(-50%)",color:T.sec,fontSize:16,fontWeight:700}}>€</span>
-              <input
+              <input id="profilo-obiettivo"
                 type="number" value={obiettivo} onChange={e=>setObiettivo(e.target.value)}
                 placeholder="Es. 12000"
                 style={{width:"100%",background:T.card2,border:`1px solid ${T.border}`,borderRadius:12,padding:"14px 16px 14px 36px",color:T.pri,fontSize:16,outline:"none"}}
