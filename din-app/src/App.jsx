@@ -3179,7 +3179,6 @@ const AuthScreen = ({onAuth, inviteEmail, inviteNome: prefillNome, inviteCognome
 
       {/* Modal informativa privacy */}
       {showPrivacy && <InformativaPrivacy onClose={()=>setShowPrivacy(false)} onAccept={()=>{setPrivacyAccepted(true);setShowPrivacy(false);}}/>}
-      )}
     </div>
   );
 };
