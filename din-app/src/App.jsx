@@ -3872,7 +3872,9 @@ const DrawerMenu = ({open,onClose,setActive,onLogout}) => (
     <div style={{
       position:"fixed",top:0,left:open?0:-280,bottom:0,width:260,
       background:T.surface,borderRight:`1px solid ${T.border}`,
-      zIndex:160,transition:"left .3s cubic-bezier(.4,0,.2,1)",
+      // QA-008: chiuso, il pannello esce anche da Tab e dal lettore di schermo (dopo l'animazione).
+      visibility:open?"visible":"hidden",
+      zIndex:160,transition:open?"left .3s cubic-bezier(.4,0,.2,1)":"left .3s cubic-bezier(.4,0,.2,1), visibility 0s linear .3s",
       padding:"60px 20px 40px",display:"flex",flexDirection:"column",
     }}>
       <div style={{marginBottom:32,display:"flex",justifyContent:"flex-start"}}><DINLogo size={30} tagline/></div>
