@@ -6,7 +6,8 @@ import { Analytics } from "@vercel/analytics/react";
 /* ─── GLOBAL STYLES ─────────────────────────────────────────────────────────── */
 const G = `
 @import url('https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,800&family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap');
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+button,[role=button]{user-select:none;-webkit-user-select:none}
 html,body{background:#0A0E1A;font-family:'DM Sans',sans-serif;color:#F0F4FF;height:100%;overscroll-behavior:none;overflow:hidden}
 #root{height:100%;overflow:hidden}
 .auth-scroll{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
