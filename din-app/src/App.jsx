@@ -3178,47 +3178,52 @@ const AuthScreen = ({onAuth, inviteEmail, inviteNome: prefillNome, inviteCognome
       </div>
 
       {/* Modal informativa privacy */}
-      {showPrivacy && (
-        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.82)",zIndex:300,display:"flex",alignItems:"flex-end",justifyContent:"center",padding:"0 0 0 0"}}>
-          <div style={{width:"100%",maxWidth:480,background:T.surface,borderRadius:"20px 20px 0 0",border:`1px solid ${T.border}`,maxHeight:"88vh",display:"flex",flexDirection:"column",animation:"fadeUp .25s ease"}}>
-            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"16px 20px",borderBottom:`1px solid ${T.border}`,flexShrink:0}}>
-              <div style={{fontSize:14,fontWeight:800,letterSpacing:"0.06em"}}>INFORMATIVA PRIVACY</div>
-              <button onClick={()=>setShowPrivacy(false)} aria-label="Chiudi l'informativa" style={{background:"none",border:"none",color:T.sec,fontSize:22,cursor:"pointer",lineHeight:1,padding:4}}>✕</button>
-            </div>
-            <div style={{overflowY:"auto",padding:"20px 20px 32px",fontSize:13,color:T.mid,lineHeight:1.7}}>
-              <p style={{fontSize:11,color:T.sec,marginBottom:16}}>ai sensi del Regolamento UE 2016/679 (GDPR)</p>
-
-              {[
-                {t:"Titolare del trattamento", c:<>DIN – Drive Instructor Network<br/>Email: <span style={{color:T.blueL}}>info@dinitalia.it</span></>},
-                {t:"Dati trattati", c:<>L'applicazione DIN raccoglie e tratta:<ul style={{margin:"8px 0 0 16px",padding:0}}><li><b>Dati dell'istruttore</b>: nome, cognome, città, email, data di inizio attività</li><li><b>Dati degli allievi</b>: inseriti dall'istruttore (nome, cognome, data di nascita, contatto, tipo patente, note)</li><li><b>Dati operativi</b>: guide ed esami registrati nell'esercizio dell'attività professionale</li></ul></>},
-                {t:"Finalità del trattamento", c:<>I dati sono trattati esclusivamente per:<ul style={{margin:"8px 0 0 16px",padding:0}}><li>Gestione del profilo professionale dell'istruttore</li><li>Organizzazione dell'attività didattica (allievi, guide, esami)</li><li>Generazione di report ed esportazioni ad uso professionale</li></ul></>},
-                {t:"Base giuridica", c:"Il trattamento si fonda sul consenso dell'interessato (art. 6, par. 1, lett. a GDPR) e sull'esecuzione del servizio richiesto (art. 6, par. 1, lett. b GDPR)."},
-                {t:"Contattaci e questionario", c:<>Se scrivi con «Contattaci» salviamo l'argomento, il testo, la versione dell'app e l'email del tuo account, per poterti rispondere. Il questionario «Cosa ne pensi?» salva le risposte, la versione dell'app e la data, senza il tuo nome né il tuo account. Messaggi e risposte sono conservati su Supabase e ci arrivano per email a <span style={{color:T.blueL}}>info@dinitalia.it</span> tramite il servizio Web3Forms.</>},
-                {t:"Conservazione dei dati", c:<>I dati sono conservati su server Supabase per tutta la durata dell'utilizzo del servizio. Puoi richiedere la cancellazione del tuo account scrivendo a <span style={{color:T.blueL}}>info@dinitalia.it</span>.</>},
-                {t:"Responsabilità sui dati degli allievi", c:"L'istruttore, inserendo i dati dei propri allievi, assume la responsabilità di aver ottenuto il consenso necessario al loro trattamento ai sensi del GDPR."},
-                {t:"Diritti dell'interessato", c:<>Hai il diritto di accedere ai tuoi dati, correggerli, cancellarli o limitarne il trattamento. Contatta: <span style={{color:T.blueL}}>info@dinitalia.it</span>.</>},
-              ].map(({t,c})=>(
-                <div key={t} style={{marginBottom:16}}>
-                  <div style={{fontSize:11,fontWeight:800,color:T.pri,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:4}}>{t}</div>
-                  <div>{c}</div>
-                </div>
-              ))}
-
-              <p style={{fontSize:11,color:T.sec,marginTop:8}}>Ultimo aggiornamento: dicembre 2026</p>
-            </div>
-            <div style={{padding:"12px 20px 24px",flexShrink:0,borderTop:`1px solid ${T.border}`}}>
-              <button onClick={()=>{setPrivacyAccepted(true);setShowPrivacy(false);}} style={{
-                width:"100%",padding:14,borderRadius:12,border:"none",
-                background:T.blue,color:"#fff",fontSize:14,fontWeight:800,
-                cursor:"pointer",letterSpacing:"0.04em",
-              }}>HO LETTO E ACCETTO</button>
-            </div>
-          </div>
-        </div>
+      {showPrivacy && <InformativaPrivacy onClose={()=>setShowPrivacy(false)} onAccept={()=>{setPrivacyAccepted(true);setShowPrivacy(false);}}/>}
       )}
     </div>
   );
 };
+
+/* ─── INFORMATIVA PRIVACY ───────────────────────────────────────────────────── */
+// Usata alla registrazione (con «Ho letto e accetto») e dall'avviso «Informativa aggiornata» (con «Ho letto»).
+const InformativaPrivacy = ({onClose, onAccept}) => (
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.82)",zIndex:300,display:"flex",alignItems:"flex-end",justifyContent:"center",padding:"0 0 0 0"}}>
+      <div style={{width:"100%",maxWidth:480,background:T.surface,borderRadius:"20px 20px 0 0",border:`1px solid ${T.border}`,maxHeight:"88vh",display:"flex",flexDirection:"column",animation:"fadeUp .25s ease"}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"16px 20px",borderBottom:`1px solid ${T.border}`,flexShrink:0}}>
+          <div style={{fontSize:14,fontWeight:800,letterSpacing:"0.06em"}}>INFORMATIVA PRIVACY</div>
+          <button onClick={onClose} aria-label="Chiudi l'informativa" style={{background:"none",border:"none",color:T.sec,fontSize:22,cursor:"pointer",lineHeight:1,padding:4}}>✕</button>
+        </div>
+        <div style={{overflowY:"auto",padding:"20px 20px 32px",fontSize:13,color:T.mid,lineHeight:1.7}}>
+          <p style={{fontSize:11,color:T.sec,marginBottom:16}}>ai sensi del Regolamento UE 2016/679 (GDPR)</p>
+
+          {[
+            {t:"Titolare del trattamento", c:<>DIN – Drive Instructor Network<br/>Email: <span style={{color:T.blueL}}>info@dinitalia.it</span></>},
+            {t:"Dati trattati", c:<>L'applicazione DIN raccoglie e tratta:<ul style={{margin:"8px 0 0 16px",padding:0}}><li><b>Dati dell'istruttore</b>: nome, cognome, città, email, data di inizio attività</li><li><b>Dati degli allievi</b>: inseriti dall'istruttore (nome, cognome, data di nascita, contatto, tipo patente, note)</li><li><b>Dati operativi</b>: guide ed esami registrati nell'esercizio dell'attività professionale</li></ul></>},
+            {t:"Finalità del trattamento", c:<>I dati sono trattati esclusivamente per:<ul style={{margin:"8px 0 0 16px",padding:0}}><li>Gestione del profilo professionale dell'istruttore</li><li>Organizzazione dell'attività didattica (allievi, guide, esami)</li><li>Generazione di report ed esportazioni ad uso professionale</li></ul></>},
+            {t:"Base giuridica", c:"Il trattamento si fonda sul consenso dell'interessato (art. 6, par. 1, lett. a GDPR) e sull'esecuzione del servizio richiesto (art. 6, par. 1, lett. b GDPR)."},
+            {t:"Contattaci e questionario", c:<>Se scrivi con «Contattaci» salviamo l'argomento, il testo, la versione dell'app e l'email del tuo account, per poterti rispondere. Il questionario «Cosa ne pensi?» salva le risposte, la versione dell'app e la data, senza il tuo nome né il tuo account. Messaggi e risposte sono conservati su Supabase e ci arrivano per email a <span style={{color:T.blueL}}>info@dinitalia.it</span> tramite il servizio Web3Forms. I messaggi di «Contattaci» sono conservati per 12 mesi dall'invio, poi vengono cancellati.</>},
+            {t:"Conservazione dei dati", c:<>I dati sono conservati su server Supabase per tutta la durata dell'utilizzo del servizio. Puoi richiedere la cancellazione del tuo account scrivendo a <span style={{color:T.blueL}}>info@dinitalia.it</span>.</>},
+            {t:"Responsabilità sui dati degli allievi", c:"L'istruttore, inserendo i dati dei propri allievi, assume la responsabilità di aver ottenuto il consenso necessario al loro trattamento ai sensi del GDPR."},
+            {t:"Diritti dell'interessato", c:<>Hai il diritto di accedere ai tuoi dati, correggerli, cancellarli o limitarne il trattamento. Contatta: <span style={{color:T.blueL}}>info@dinitalia.it</span>.</>},
+          ].map(({t,c})=>(
+            <div key={t} style={{marginBottom:16}}>
+              <div style={{fontSize:11,fontWeight:800,color:T.pri,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:4}}>{t}</div>
+              <div>{c}</div>
+            </div>
+          ))}
+
+          <p style={{fontSize:11,color:T.sec,marginTop:8}}>Ultimo aggiornamento: dicembre 2026</p>
+        </div>
+        <div style={{padding:"12px 20px 24px",flexShrink:0,borderTop:`1px solid ${T.border}`}}>
+          <button onClick={onAccept||onClose} style={{
+            width:"100%",padding:14,borderRadius:12,border:"none",
+            background:T.blue,color:"#fff",fontSize:14,fontWeight:800,
+            cursor:"pointer",letterSpacing:"0.04em",
+          }}>{onAccept ? "HO LETTO E ACCETTO" : "HO LETTO"}</button>
+        </div>
+      </div>
+    </div>
+);
 
 /* ─── DIN LEGAL PROTECTION (WIP) ────────────────────────────────────────────── */
 const LegalProtection = ({onBack}) => (
