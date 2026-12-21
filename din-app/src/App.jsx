@@ -4157,6 +4157,40 @@ const AVVISO = {
   testo: "Stiamo migliorando DIN: nei prossimi giorni arriveranno aggiornamenti. L'app resta sempre utilizzabile. Se noti qualcosa di strano, ricarica la pagina o scrivici.",
 };
 
+// Avviso una volta sola a chi era già registrato quando l'informativa è cambiata (D3 A, 21/12/2026).
+const INFORMATIVA_DATA = "2026-12-21";
+const AvvisoInformativa = ({uid, creatoIl}) => {
+  const chiave = `din_informativa_${INFORMATIVA_DATA}_${uid}`;
+  const [visibile, setVisibile] = useState(()=>{
+    if(!uid || !creatoIl || String(creatoIl).slice(0,10) >= INFORMATIVA_DATA) return false;
+    try { return !localStorage.getItem(chiave); } catch { return true; }
+  });
+  const [aperta, setAperta] = useState(false);
+  if(!visibile) return null;
+  const chiudi = () => { try { localStorage.setItem(chiave,"1"); } catch {} setAperta(false); setVisibile(false); };
+  return (
+    <>
+      <div role="status" style={{
+        margin:"8px 16px 4px",padding:"12px 14px",borderRadius:14,
+        background:`${T.blue}15`,border:`1px solid ${T.blue}40`,
+        display:"flex",gap:10,alignItems:"flex-start",flexShrink:0,
+      }}>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontSize:12.5,color:T.mid,lineHeight:1.5}}><b style={{color:T.pri}}>Informativa aggiornata.</b> Ora dice per quanto tempo teniamo i messaggi di «Contattaci»: 12 mesi.</div>
+          <button onClick={()=>setAperta(true)} style={{
+            marginTop:8,padding:0,background:"none",border:"none",cursor:"pointer",
+            color:T.blueL,fontSize:12,fontWeight:700,
+          }}>Leggi l'informativa</button>
+        </div>
+        <button onClick={chiudi} aria-label="Chiudi avviso dell'informativa" style={{
+          background:"none",border:"none",color:T.sec,fontSize:18,cursor:"pointer",lineHeight:1,padding:4,
+        }}>✕</button>
+      </div>
+      {aperta && <InformativaPrivacy onClose={chiudi}/>}
+    </>
+  );
+};
+
 const AvvisoBanner = () => {
   const keyMai    = AVVISO ? `din_avviso_mai_${AVVISO.id}` : null;
   const keySess   = AVVISO ? `din_avviso_chiuso_${AVVISO.id}` : null;
@@ -4791,6 +4825,7 @@ export default function App() {
               Sei offline: i dati potrebbero non essere aggiornati
             </div>
           )}
+          <AvvisoInformativa key={session.user.id} uid={session.user.id} creatoIl={session.user.created_at}/>
           <AvvisoBanner/>
           <div style={{flex:1,minHeight:0,overflowY:"auto",overflowX:"hidden",WebkitOverflowScrolling:"touch"}}>
             {active==="dashboard" && !erroreVisibile && !editStudent && !editExam && !guideOpen && !examOpen && !studentOpen && !detailId && (
