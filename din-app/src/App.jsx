@@ -12,6 +12,7 @@ html,body{background:#0A0E1A;font-family:'DM Sans',sans-serif;color:#F0F4FF;heig
 .auth-scroll{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 ::-webkit-scrollbar{width:0}
 input,select,textarea{font-family:'DM Sans',sans-serif;user-select:text;-webkit-user-select:text}
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px!important}}
 button{font-family:'DM Sans',sans-serif}
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
