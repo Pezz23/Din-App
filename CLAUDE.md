@@ -32,7 +32,7 @@ Per un nuovo messaggio cambiare `testo` **e** `id`; per toglierlo `AVVISO = null
 - Supabase: Auth + PostgreSQL con RLS (`@supabase/supabase-js`)
 - `xlsx` (SheetJS) solo per export Excel (sola scrittura)
 - `@vercel/analytics`
-- Font Google (Barlow, Barlow Condensed, DM Sans) importati nel CSS inline
+- Caratteri serviti dall'app con `@fontsource` (Barlow Condensed 600-800, DM Sans 400-600, solo latino), importati in `src/main.jsx`: niente Google Fonts (dal 22/12/2026, giro 1.03)
 
 ## Struttura
 
