@@ -3890,6 +3890,8 @@ const DrawerMenu = ({open,onClose,setActive,onLogout,onInformativa}) => {
       visibility:open?"visible":"hidden",
       zIndex:160,transition:open?"left .3s cubic-bezier(.4,0,.2,1)":"left .3s cubic-bezier(.4,0,.2,1), visibility 0s linear .3s",
       padding:"60px 20px 40px",display:"flex",flexDirection:"column",
+      // Revisore 22/12: con 13 voci su un telefono basso il pannello scorre, così «ESCI DALL'APP» resta raggiungibile.
+      overflowY:"auto",overscrollBehavior:"contain",
     }}>
       <div style={{marginBottom:32,display:"flex",justifyContent:"flex-start"}}><DINLogo size={30} tagline/></div>
       <div style={{flex:1}}>
