@@ -64,6 +64,9 @@ Tabelle usate dal frontend: `instructors`, `students`, `exams`, `guides`, `conne
 cd din-app
 npm run dev      # sviluppo locale → ATTENZIONE: usa il database di PRODUZIONE (.env)
 npm run build    # build di controllo
+# Nota: `din-app/node_modules` è tracciata in git (storico). Dopo un `npm install` (servono i pacchetti @fontsource)
+# git vede tolti i binari Linux di esbuild e rollup: rimettili con `git checkout HEAD -- din-app/node_modules`
+# e committa solo package.json e package-lock.json.
 ```
 
 Il test locale scrive sul DB di produzione: testare **solo con un account istruttore di prova**, mai con account di utenti reali.
