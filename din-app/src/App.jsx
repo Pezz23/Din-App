@@ -3863,7 +3863,7 @@ const Toast = ({msg,color}) => (
 );
 
 /* ─── DRAWER MENU ─────────────────────────────────────────────────────────────── */
-const DrawerMenu = ({open,onClose,setActive,onLogout}) => {
+const DrawerMenu = ({open,onClose,setActive,onLogout,onInformativa}) => {
   // Aperto: il focus entra nel pannello ed Esc lo chiude. Chiuso: il focus torna al pulsante del menu.
   const pannello = useRef(null);
   const eraAperto = useRef(false);
@@ -3912,6 +3912,11 @@ const DrawerMenu = ({open,onClose,setActive,onLogout}) => {
             {item.label}
           </div>
         ))}
+        {/* Voce fissa dell'informativa (D4 B, 22/12/2026): si apre sopra la schermata, senza cambiarla. */}
+        <div onClick={()=>{onClose();onInformativa();}} {...premi(()=>{onClose();onInformativa();})}
+          style={{padding:"13px 0",borderBottom:`1px solid ${T.border}`,fontSize:14,fontWeight:600,color:T.mid,cursor:"pointer"}}>
+          Informativa privacy
+        </div>
       </div>
       {/* Logout */}
       <button onClick={()=>{onClose();onLogout();}} style={{
@@ -4297,6 +4302,7 @@ export default function App() {
   const timerToast = useRef(null);
   useEffect(()=>()=>clearTimeout(timerToast.current), []);
   const [drawer,      setDrawer]     = useState(false);
+  const [informativaMenu, setInformativaMenu] = useState(false);
   const [showInstall,       setShowInstall]      = useState(()=>!localStorage.getItem("din_onboarding_done"));
   const [showResetPassword, setShowResetPassword] = useState(false);
   const [pendingBocciato,   setPendingBocciato]  = useState(null); // studentId in attesa di scelta stato
@@ -4882,7 +4888,9 @@ export default function App() {
           </div>
           <BottomNav active={navActive} onNav={handleNav}/>
           {toast&&<Toast msg={toast.msg} color={toast.color}/>}
-          <DrawerMenu open={drawer} onClose={()=>setDrawer(false)} setActive={id=>{handleNav(id);}} onLogout={handleLogout}/>
+          <DrawerMenu open={drawer} onClose={()=>setDrawer(false)} setActive={id=>{handleNav(id);}} onLogout={handleLogout} onInformativa={()=>setInformativaMenu(true)}/>
+          {/* Dopo DrawerMenu: il menu rimette il focus sul suo pulsante, poi l'informativa lo prende e alla chiusura lo restituisce lì. */}
+          {informativaMenu && <InformativaPrivacy onClose={()=>setInformativaMenu(false)}/>}
           {/* Modal bocciato — scelta stato allievo */}
           {pendingBocciato && (
             <div style={{
